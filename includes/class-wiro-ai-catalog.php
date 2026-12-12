@@ -41,7 +41,7 @@ class Wiro_AI_Catalog {
 				'output'      => 'image',
 				'recommended' => array(
 					'google/nano-banana-2-1',
-					'openai/gpt-image-2',
+					'openai/gpt-image-2-6-sunburst',
 					'bytedance/seedream-v5-pro',
 					'black-forest-labs/flux-2-pro',
 					'google/nano-banana-pro',
@@ -59,7 +59,7 @@ class Wiro_AI_Catalog {
 				'skip'        => '/try-on|store-image|shopify|product-ad/i',
 				'recommended' => array(
 					'google/nano-banana-2-1',
-					'openai/gpt-image-2',
+					'openai/gpt-image-2-6-sunburst',
 					'bytedance/seedream-v5-pro',
 					'google/nano-banana-pro',
 					'black-forest-labs/flux-2-pro',
@@ -98,12 +98,12 @@ class Wiro_AI_Catalog {
 				'label'       => __( 'Alt text for images', 'wiro-ai' ),
 				'source'      => 'gateway',
 				'vision'      => true,
-				'recommended' => array( 'google/gemini-3-5-flash-lite', 'openai/gpt-5-nano', 'google/gemini-3-flash', 'openai/gpt-5-mini' ),
+				'recommended' => array( 'google/gemini-3-5-flash-lite', 'openai/gpt-6-luna', 'google/gemini-3-flash', 'openai/gpt-6-1-terra' ),
 			),
 			'text'       => array(
 				'label'       => __( 'Titles, excerpts and SEO descriptions', 'wiro-ai' ),
 				'source'      => 'gateway',
-				'recommended' => array( 'google/gemini-3-5-flash-lite', 'openai/gpt-5-mini', 'google/gemini-3-flash', 'claude/sonnet-5' ),
+				'recommended' => array( 'google/gemini-3-5-flash-lite', 'openai/gpt-6-1-terra', 'google/gemini-3-flash', 'claude/sonnet-5' ),
 			),
 		);
 	}
@@ -120,8 +120,9 @@ class Wiro_AI_Catalog {
 	}
 
 	/**
-	 * Default model of a task: the one picked in the settings, or the first
-	 * recommended model.
+	 * Default model of a task: the one picked in the settings (or its
+	 * replacement once its maker shuts it down), or the first recommended
+	 * model.
 	 *
 	 * @param string $task Task key.
 	 * @return string Model slug.
@@ -132,7 +133,7 @@ class Wiro_AI_Catalog {
 			return '';
 		}
 		$settings = Wiro_AI_Settings::get();
-		$chosen   = isset( $settings['models'][ $task ] ) ? Wiro_AI_Models::normalize_slug( $settings['models'][ $task ] ) : '';
+		$chosen   = isset( $settings['models'][ $task ] ) ? Wiro_AI_Models::current_slug( Wiro_AI_Models::normalize_slug( $settings['models'][ $task ] ) ) : '';
 		return '' !== $chosen ? $chosen : $definition['recommended'][0];
 	}
 
@@ -260,7 +261,7 @@ class Wiro_AI_Catalog {
 	 */
 	public static function presets( $task, $slug ) {
 		$presets = array();
-		if ( in_array( $task, array( 'image', 'edit' ), true ) && 'openai/gpt-image-2' === $slug ) {
+		if ( in_array( $task, array( 'image', 'edit' ), true ) && in_array( $slug, array( 'openai/gpt-image-2-6-sunburst', 'openai/gpt-image-2' ), true ) ) {
 			$presets['quality'] = 'medium';
 		}
 		/**
