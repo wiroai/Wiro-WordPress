@@ -34,9 +34,11 @@ final class Wiro_AI_Models {
 	 * so a saved choice keeps working.
 	 */
 	const REPLACED = array(
-		'openai/gpt-5-nano'  => array( 'openai/gpt-6-luna', '2026-12-11' ),
-		'openai/gpt-5-mini'  => array( 'openai/gpt-6-1-terra', '2026-12-11' ),
-		'openai/gpt-image-2' => array( 'openai/gpt-image-2-6-sunburst', '2027-02-10' ),
+		'openai/gpt-5-nano'         => array( 'openai/gpt-6-luna', '2026-12-11' ),
+		'openai/gpt-5-mini'         => array( 'openai/gpt-6-1-terra', '2026-12-11' ),
+		'openai/gpt-image-2'        => array( 'openai/gpt-image-2-6-sunburst', '2027-02-10' ),
+		'openai/gpt-image-2-custom' => array( 'openai/gpt-image-2-6-sunburst-custom', '2027-02-10' ),
+		'openai/gpt-5-4-nano'       => array( 'openai/gpt-6-luna', '2027-04-01' ),
 	);
 
 	/**

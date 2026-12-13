@@ -88,7 +88,7 @@ define( 'WIRO_AI_API_SECRET', 'your-api-secret' ); // Only for signature-based p
 
 ## Models
 
-Every task has its own model menu. The recommended models come first; the rest of the menu is every model of the task's category in the Wiro AI catalog (or, for the LLM tasks, every gateway model with a listed token price), named by `owner/slug` with its price. Pick a default per task in the settings and change it for any request. When a model's maker shuts it down, a default picked in the settings moves to its replacement on that date: `openai/gpt-5-nano` to `openai/gpt-6-luna`, `openai/gpt-5-mini` to `openai/gpt-6-1-terra` and, from February 10, 2027, `openai/gpt-image-2` to `openai/gpt-image-2-6-sunburst`.
+Every task has its own model menu. The recommended models come first; the rest of the menu is every model of the task's category in the Wiro AI catalog (or, for the LLM tasks, every gateway model with a listed token price), named by `owner/slug` with its price. Pick a default per task in the settings and change it for any request. When a model's maker shuts it down, a default picked in the settings moves to its replacement on that date: `openai/gpt-5-nano` to `openai/gpt-6-luna` and `openai/gpt-5-mini` to `openai/gpt-6-1-terra` (both shut down), from February 10, 2027 `openai/gpt-image-2` to `openai/gpt-image-2-6-sunburst` and `openai/gpt-image-2-custom` to `openai/gpt-image-2-6-sunburst-custom`, and from April 1, 2027 `openai/gpt-5-4-nano` to `openai/gpt-6-luna`.
 
 | Task | Catalog category | Recommended models |
 | --- | --- | --- |

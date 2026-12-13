@@ -54,6 +54,9 @@ final class ModelsTest extends TestCase {
 		$this->assertSame( 'openai/gpt-6-1-terra', Wiro_AI_Models::current_slug( 'openai/gpt-5-mini', $after ) );
 		$this->assertSame( 'openai/gpt-image-2', Wiro_AI_Models::current_slug( 'openai/gpt-image-2', strtotime( '2027-02-09 23:59:59 UTC' ) ) );
 		$this->assertSame( 'openai/gpt-image-2-6-sunburst', Wiro_AI_Models::current_slug( 'openai/gpt-image-2', strtotime( '2027-02-10 00:00:00 UTC' ) ) );
+		$this->assertSame( 'openai/gpt-image-2-6-sunburst-custom', Wiro_AI_Models::current_slug( 'openai/gpt-image-2-custom', strtotime( '2027-02-10 00:00:00 UTC' ) ) );
+		$this->assertSame( 'openai/gpt-5-4-nano', Wiro_AI_Models::current_slug( 'openai/gpt-5-4-nano', strtotime( '2027-03-31 23:59:59 UTC' ) ) );
+		$this->assertSame( 'openai/gpt-6-luna', Wiro_AI_Models::current_slug( 'openai/gpt-5-4-nano', strtotime( '2027-04-01 00:00:00 UTC' ) ) );
 		$this->assertSame( 'google/nano-banana-2-1', Wiro_AI_Models::current_slug( 'google/nano-banana-2-1', $after ) );
 		$this->assertSame( '', Wiro_AI_Models::current_slug( '' ) );
 		foreach ( Wiro_AI_Models::REPLACED as $slug => $replacement ) {
