@@ -363,7 +363,8 @@ class Wiro_AI_REST {
 		}
 		$voices   = Wiro_AI_Models::voices( $detail['items'] );
 		$settings = Wiro_AI_Settings::get();
-		$default  = Wiro_AI_Catalog::default_model( 'narration' ) === $slug && in_array( $settings['voice'], $voices['options'], true ) ? $settings['voice'] : $voices['default'];
+		$saved    = Wiro_AI_Catalog::default_model( 'narration' ) === $slug ? Wiro_AI_Models::match_option( $settings['voice'], $voices['options'] ) : '';
+		$default  = '' !== $saved ? $saved : $voices['default'];
 		return rest_ensure_response(
 			array(
 				'voices'        => $voices['options'],

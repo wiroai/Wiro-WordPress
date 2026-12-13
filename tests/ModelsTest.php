@@ -57,6 +57,14 @@ final class ModelsTest extends TestCase {
 		$this->assertSame( 'openai/gpt-image-2-6-sunburst-custom', Wiro_AI_Models::current_slug( 'openai/gpt-image-2-custom', strtotime( '2027-02-10 00:00:00 UTC' ) ) );
 		$this->assertSame( 'openai/gpt-5-4-nano', Wiro_AI_Models::current_slug( 'openai/gpt-5-4-nano', strtotime( '2027-03-31 23:59:59 UTC' ) ) );
 		$this->assertSame( 'openai/gpt-6-luna', Wiro_AI_Models::current_slug( 'openai/gpt-5-4-nano', strtotime( '2027-04-01 00:00:00 UTC' ) ) );
+		$this->assertSame( 'fireredteam/firered-image-edit', Wiro_AI_Models::current_slug( 'fireredteam/firered-image-edit', strtotime( '2026-12-13 23:59:59 UTC' ) ) );
+		$this->assertSame( 'fireredteam/firered-image-edit-1-1', Wiro_AI_Models::current_slug( 'fireredteam/firered-image-edit', strtotime( '2026-12-14 00:00:00 UTC' ) ) );
+		$this->assertSame( 'kandinskylab/kandinsky-imagesr-2-0', Wiro_AI_Models::current_slug( 'wiroai/flux-upscaler', strtotime( '2026-12-14 00:00:00 UTC' ) ) );
+		$this->assertSame( 'yijunwang2/moss-anypaint', Wiro_AI_Models::current_slug( 'black-forest-labs/flux-1-fill-dev', strtotime( '2026-12-14 00:00:00 UTC' ) ) );
+		$this->assertSame( 'google/gemini-3-1-tts', Wiro_AI_Models::current_slug( 'google/gemini-3-1-tts', strtotime( '2026-12-16 23:59:59 UTC' ) ) );
+		$this->assertSame( 'google/gemini-3-8-flash-tts', Wiro_AI_Models::current_slug( 'google/gemini-3-1-tts', strtotime( '2026-12-17 00:00:00 UTC' ) ) );
+		$this->assertSame( 'google/gemini-3-8-flash-tts', Wiro_AI_Models::current_slug( 'google/gemini-2-5-tts', strtotime( '2026-12-17 00:00:00 UTC' ) ) );
+		$this->assertSame( 'fireredteam/firered-image-edit-1-1', Wiro_AI_Models::current_slug( 'fireredteam/firered-image-edit-1-1', $after ) );
 		$this->assertSame( 'google/nano-banana-2-1', Wiro_AI_Models::current_slug( 'google/nano-banana-2-1', $after ) );
 		$this->assertSame( '', Wiro_AI_Models::current_slug( '' ) );
 		foreach ( Wiro_AI_Models::REPLACED as $slug => $replacement ) {
@@ -320,6 +328,62 @@ final class ModelsTest extends TestCase {
 		$params = Wiro_AI_Models::build_run_params( $items, array( 'voice' => 'nobody' ) );
 		$this->assertSame( 'alice', $params['voice'] );
 		$this->assertArrayNotHasKey( 'prompt', $params );
+	}
+
+	/**
+	 * A "scale" menu of factors takes the upscale factor; a guidance scale does not.
+	 */
+	public function test_build_run_params_scale_menu() {
+		$menu = array(
+			self::item( 'inputImage', 'combinefileinput', true ),
+			self::item( 'scale', 'select', false, '4', array( '4', '2', '1' ) ),
+		);
+		$this->assertSame( '2', Wiro_AI_Models::build_run_params( $menu, array( 'scale' => '2' ) )['scale'] );
+		$this->assertArrayNotHasKey( 'scale', Wiro_AI_Models::build_run_params( $menu, array( 'scale' => '8' ) ) );
+
+		$guidance = array(
+			self::item( 'inputImage', 'combinefileinput', true ),
+			self::item( 'scale', 'float', false, '3.5' ),
+		);
+		$this->assertArrayNotHasKey( 'scale', Wiro_AI_Models::build_run_params( $guidance, array( 'scale' => '4' ) ) );
+
+		$both   = array(
+			self::item( 'scale', 'select', false, '4', array( '4', '2' ) ),
+			self::item( 'outscale', 'float', false, '2.0' ),
+		);
+		$params = Wiro_AI_Models::build_run_params( $both, array( 'scale' => '4' ) );
+		$this->assertSame( 4.0, $params['outscale'] );
+		$this->assertArrayNotHasKey( 'scale', $params );
+	}
+
+	/**
+	 * A voice matches its menu in any case, and a required voice list gets its default.
+	 */
+	public function test_build_run_params_voice_case_and_list() {
+		$items  = array(
+			self::item( 'prompt', 'textarea', true ),
+			self::item( 'voice', 'multiselect', true, 'achernar', array( 'achernar', 'fenrir' ) ),
+			self::item( 'style', 'textarea' ),
+		);
+		$params = Wiro_AI_Models::build_run_params(
+			$items,
+			array(
+				'prompt' => 'Hello',
+				'voice'  => 'Fenrir',
+			)
+		);
+		$this->assertSame(
+			array(
+				'voice'  => 'fenrir',
+				'prompt' => 'Hello',
+			),
+			$params
+		);
+		$this->assertSame( 'achernar', Wiro_AI_Models::build_run_params( $items, array( 'prompt' => 'Hello' ) )['voice'] );
+		$this->assertSame( 'achernar', Wiro_AI_Models::build_run_params( $items, array( 'voice' => 'nobody' ) )['voice'] );
+		$this->assertSame( 'fenrir', Wiro_AI_Models::match_option( 'FENRIR', array( 'achernar', 'fenrir' ) ) );
+		$this->assertSame( 'Fenrir', Wiro_AI_Models::match_option( 'Fenrir', array( 'fenrir', 'Fenrir' ) ) );
+		$this->assertSame( '', Wiro_AI_Models::match_option( 'nobody', array( 'achernar', 'fenrir' ) ) );
 	}
 
 	/**

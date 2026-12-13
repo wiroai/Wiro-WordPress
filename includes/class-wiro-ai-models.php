@@ -29,16 +29,22 @@ final class Wiro_AI_Models {
 	const DEFAULT_RATIO = '16:9';
 
 	/**
-	 * Models their maker shuts down: slug => array( replacement slug, shutdown
-	 * date in UTC ). From that date a model picked in the settings is replaced,
-	 * so a saved choice keeps working.
+	 * Models that shut down, because their maker ends them or Wiro AI retires
+	 * them: slug => array( replacement slug, shutdown date in UTC ). From that
+	 * date a model picked in the settings is replaced, so a saved choice keeps
+	 * working.
 	 */
 	const REPLACED = array(
-		'openai/gpt-5-nano'         => array( 'openai/gpt-6-luna', '2026-12-11' ),
-		'openai/gpt-5-mini'         => array( 'openai/gpt-6-1-terra', '2026-12-11' ),
-		'openai/gpt-image-2'        => array( 'openai/gpt-image-2-6-sunburst', '2027-02-10' ),
-		'openai/gpt-image-2-custom' => array( 'openai/gpt-image-2-6-sunburst-custom', '2027-02-10' ),
-		'openai/gpt-5-4-nano'       => array( 'openai/gpt-6-luna', '2027-04-01' ),
+		'openai/gpt-5-nano'                 => array( 'openai/gpt-6-luna', '2026-12-11' ),
+		'openai/gpt-5-mini'                 => array( 'openai/gpt-6-1-terra', '2026-12-11' ),
+		'wiroai/flux-upscaler'              => array( 'kandinskylab/kandinsky-imagesr-2-0', '2026-12-14' ),
+		'black-forest-labs/flux-1-fill-dev' => array( 'yijunwang2/moss-anypaint', '2026-12-14' ),
+		'fireredteam/firered-image-edit'    => array( 'fireredteam/firered-image-edit-1-1', '2026-12-14' ),
+		'google/gemini-3-1-tts'             => array( 'google/gemini-3-8-flash-tts', '2026-12-17' ),
+		'google/gemini-2-5-tts'             => array( 'google/gemini-3-8-flash-tts', '2026-12-17' ),
+		'openai/gpt-image-2'                => array( 'openai/gpt-image-2-6-sunburst', '2027-02-10' ),
+		'openai/gpt-image-2-custom'         => array( 'openai/gpt-image-2-6-sunburst-custom', '2027-02-10' ),
+		'openai/gpt-5-4-nano'               => array( 'openai/gpt-6-luna', '2027-04-01' ),
 	);
 
 	/**
@@ -111,8 +117,8 @@ final class Wiro_AI_Models {
 	}
 
 	/**
-	 * The model to run for a saved slug: the replacement of a model its maker
-	 * has shut down (see REPLACED), else the slug itself.
+	 * The model to run for a saved slug: the replacement of a model that has
+	 * shut down (see REPLACED), else the slug itself.
 	 *
 	 * @param string   $slug Model slug.
 	 * @param int|null $now  Unix time, for tests. Defaults to now.
@@ -211,8 +217,8 @@ final class Wiro_AI_Models {
 	 * - prompt: the prompt field (or the first required text area);
 	 * - ratio: the ratio menu (closest option), or width and height;
 	 * - image_url: the first image field, in the form its type expects;
-	 * - voice: the voice menu, when the value is one of its options;
-	 * - scale: the upscale factor field.
+	 * - voice: the voice menu, when the value is one of its options (in any case);
+	 * - scale: the upscale factor field, or a "scale" menu of factors.
 	 *
 	 * @param array $items  Parameter fields from parameter_items(). Empty when unknown.
 	 * @param array $values Common values: prompt, ratio, image_url, voice, scale.
@@ -235,7 +241,7 @@ final class Wiro_AI_Models {
 					}
 					$params[ $item['id'] ] = $number;
 				}
-			} elseif ( in_array( $item['type'], array( 'select', 'checkbox' ), true ) ) {
+			} elseif ( in_array( $item['type'], array( 'select', 'multiselect', 'checkbox' ), true ) ) {
 				$params[ $item['id'] ] = $item['default'];
 			}
 		}
@@ -289,14 +295,22 @@ final class Wiro_AI_Models {
 		$voice = isset( $values['voice'] ) ? (string) $values['voice'] : '';
 		if ( '' !== $voice ) {
 			$voice_item = self::find_named_item( $items, '/^(voice|voiceid|voice_id|speaker|voicename|voice_name)$/i' );
-			if ( null !== $voice_item && ( ! $voice_item['options'] || in_array( $voice, $voice_item['options'], true ) ) ) {
-				$params[ $voice_item['id'] ] = $voice;
+			if ( null !== $voice_item ) {
+				$voice = $voice_item['options'] ? self::match_option( $voice, $voice_item['options'] ) : $voice;
+				if ( '' !== $voice ) {
+					$params[ $voice_item['id'] ] = $voice;
+				}
 			}
 		}
 
 		$scale = isset( $values['scale'] ) ? (string) $values['scale'] : '';
 		if ( '' !== $scale && is_numeric( $scale ) ) {
 			$scale_item = self::find_named_item( $items, '/^(outscale|upscale|upscalefactor|upscale_factor|scalefactor|scale_factor)$/i' );
+			if ( null === $scale_item ) {
+				// Many models call their guidance scale "scale", so only a menu of factors counts.
+				$named      = self::find_named_item( $items, '/^scale$/i' );
+				$scale_item = null !== $named && 'select' === $named['type'] ? $named : null;
+			}
 			if ( null !== $scale_item ) {
 				if ( 'select' === $scale_item['type'] ) {
 					if ( in_array( $scale, $scale_item['options'], true ) ) {
@@ -351,6 +365,27 @@ final class Wiro_AI_Models {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * The option that equals a value, or failing that equals it in another
+	 * case, so a voice saved as "Fenrir" still finds "fenrir".
+	 *
+	 * @param string $value   Wanted value.
+	 * @param array  $options Option values.
+	 * @return string The option, or an empty string when none matches.
+	 */
+	public static function match_option( $value, array $options ) {
+		$value = (string) $value;
+		if ( in_array( $value, $options, true ) ) {
+			return $value;
+		}
+		foreach ( $options as $option ) {
+			if ( 0 === strcasecmp( (string) $option, $value ) ) {
+				return (string) $option;
+			}
+		}
+		return '';
 	}
 
 	/**
