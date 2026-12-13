@@ -88,17 +88,17 @@ define( 'WIRO_AI_API_SECRET', 'your-api-secret' ); // Only for signature-based p
 
 ## Models
 
-Every task has its own model menu. The recommended models come first; the rest of the menu is every model of the task's category in the Wiro AI catalog (or, for the LLM tasks, every gateway model with a listed token price), named by `owner/slug` with its price. Pick a default per task in the settings and change it for any request.
+Every task has its own model menu. The recommended models come first; the rest of the menu is every model of the task's category in the Wiro AI catalog (or, for the LLM tasks, every gateway model with a listed token price), named by `owner/slug` with its price. Pick a default per task in the settings and change it for any request. When a model's maker shuts it down, a default picked in the settings moves to its replacement on that date: `openai/gpt-5-nano` to `openai/gpt-6-luna` and `openai/gpt-5-mini` to `openai/gpt-6-1-terra` (both shut down), from February 10, 2027 `openai/gpt-image-2` to `openai/gpt-image-2-6-sunburst` and `openai/gpt-image-2-custom` to `openai/gpt-image-2-6-sunburst-custom`, and from April 1, 2027 `openai/gpt-5-4-nano` to `openai/gpt-6-luna`.
 
 | Task | Catalog category | Recommended models |
 | --- | --- | --- |
-| Images from a prompt | `text-to-image` | `google/nano-banana-2-1` (default), `openai/gpt-image-2`, `bytedance/seedream-v5-pro`, `black-forest-labs/flux-2-pro`, `google/nano-banana-pro`, `xai/grok-imagine-image-v2`, `alibaba/qwen-image-3-0`, `pruna/p-image` |
-| Edit with a prompt | `image-editing` | `google/nano-banana-2-1` (default), `openai/gpt-image-2`, `bytedance/seedream-v5-pro`, `google/nano-banana-pro`, `black-forest-labs/flux-2-pro`, `alibaba/qwen-image-3-0-pro`, `fireredteam/firered-image-edit` |
+| Images from a prompt | `text-to-image` | `google/nano-banana-2-1` (default), `openai/gpt-image-2-6-sunburst`, `bytedance/seedream-v5-pro`, `black-forest-labs/flux-2-pro`, `google/nano-banana-pro`, `xai/grok-imagine-image-v2`, `alibaba/qwen-image-3-0`, `pruna/p-image` |
+| Edit with a prompt | `image-editing` | `google/nano-banana-2-1` (default), `openai/gpt-image-2-6-sunburst`, `bytedance/seedream-v5-pro`, `google/nano-banana-pro`, `black-forest-labs/flux-2-pro`, `alibaba/qwen-image-3-0-pro`, `fireredteam/firered-image-edit` |
 | Upscale | `upscale` | `xinntao/real-esrgan` (default), `wiro/image-restoration`, `wiroai/flux-upscaler` |
 | Remove the background | `background-removal` | `wiro/remove-background` (default), `briaai/rmbg-2-0`, `ideogram/remove-background`, `zhengpeng7/birefnet` |
 | Narration | `text-to-speech` | `elevenlabs/eleven-v4-turbo` (default), `elevenlabs/eleven-v4`, `google/gemini-3-1-tts`, `wiro/kokoro-tts` |
-| Alt text | LLM gateway, models that read images | `google/gemini-3-5-flash-lite` (default), `openai/gpt-5-nano`, `google/gemini-3-flash`, `openai/gpt-5-mini` |
-| Titles, excerpt and SEO | LLM gateway | `google/gemini-3-5-flash-lite` (default), `openai/gpt-5-mini`, `google/gemini-3-flash`, `claude/sonnet-5` |
+| Alt text | LLM gateway, models that read images | `google/gemini-3-5-flash-lite` (default), `openai/gpt-6-luna`, `google/gemini-3-flash`, `openai/gpt-6-1-terra` |
+| Titles, excerpt and SEO | LLM gateway | `google/gemini-3-5-flash-lite` (default), `openai/gpt-6-1-terra`, `google/gemini-3-flash`, `claude/sonnet-5` |
 
 Each model's own settings come from [Tool/Detail](https://wiro.ai/docs/models): required settings the plugin does not set, such as a resolution, get the model's default, and the common values go to the fields the model has for them (its ratio menu or width and height, its voice menu, its upscale factor, its image field). Model lists and details are cached for 12 hours.
 

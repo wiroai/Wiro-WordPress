@@ -382,7 +382,7 @@ class Wiro_AI_REST {
 	public function get_quote( $request ) {
 		$task  = (string) $request->get_param( 'task' );
 		$model = (string) $request->get_param( 'model' );
-		$slug  = '' !== $model ? Wiro_AI_Models::normalize_slug( $model ) : Wiro_AI_Catalog::default_model( $task );
+		$slug  = '' !== $model ? Wiro_AI_Models::current_slug( Wiro_AI_Models::normalize_slug( $model ) ) : Wiro_AI_Catalog::default_model( $task );
 		if ( '' === $slug || ! Wiro_AI_Catalog::is_allowed( $task, $slug ) ) {
 			return new WP_Error( 'wiro_ai_bad_model', __( 'Pick one of the models in the menu.', 'wiro-ai' ), array( 'status' => 400 ) );
 		}

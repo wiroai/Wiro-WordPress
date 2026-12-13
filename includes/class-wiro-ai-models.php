@@ -29,6 +29,19 @@ final class Wiro_AI_Models {
 	const DEFAULT_RATIO = '16:9';
 
 	/**
+	 * Models their maker shuts down: slug => array( replacement slug, shutdown
+	 * date in UTC ). From that date a model picked in the settings is replaced,
+	 * so a saved choice keeps working.
+	 */
+	const REPLACED = array(
+		'openai/gpt-5-nano'         => array( 'openai/gpt-6-luna', '2026-12-11' ),
+		'openai/gpt-5-mini'         => array( 'openai/gpt-6-1-terra', '2026-12-11' ),
+		'openai/gpt-image-2'        => array( 'openai/gpt-image-2-6-sunburst', '2027-02-10' ),
+		'openai/gpt-image-2-custom' => array( 'openai/gpt-image-2-6-sunburst-custom', '2027-02-10' ),
+		'openai/gpt-5-4-nano'       => array( 'openai/gpt-6-luna', '2027-04-01' ),
+	);
+
+	/**
 	 * Aspect ratios offered in the editor, as width:height.
 	 */
 	const RATIOS = array( '16:9', '3:2', '4:3', '1:1', '2:3', '9:16' );
@@ -49,17 +62,17 @@ final class Wiro_AI_Models {
 	 */
 	public static function catalog() {
 		return array(
-			'google/nano-banana-2-1'       => array( 'label' => 'Nano Banana 2.1 (Google)' ),
-			'openai/gpt-image-2'           => array(
-				'label'  => 'GPT Image 2 (OpenAI)',
+			'google/nano-banana-2-1'        => array( 'label' => 'Nano Banana 2.1 (Google)' ),
+			'openai/gpt-image-2-6-sunburst' => array(
+				'label'  => 'GPT Image 2.6 Sunburst (OpenAI)',
 				'params' => array( 'quality' => 'medium' ),
 			),
-			'bytedance/seedream-v5-pro'    => array( 'label' => 'Seedream 5 Pro (ByteDance)' ),
-			'black-forest-labs/flux-2-pro' => array( 'label' => 'FLUX.2 Pro (Black Forest Labs)' ),
-			'google/nano-banana-pro'       => array( 'label' => 'Nano Banana Pro (Google)' ),
-			'xai/grok-imagine-image-v2'    => array( 'label' => 'Grok Imagine Image 2 (xAI)' ),
-			'alibaba/qwen-image-3-0'       => array( 'label' => 'Qwen Image 3.0 (Alibaba)' ),
-			'pruna/p-image'                => array( 'label' => 'P-Image (Pruna)' ),
+			'bytedance/seedream-v5-pro'     => array( 'label' => 'Seedream 5 Pro (ByteDance)' ),
+			'black-forest-labs/flux-2-pro'  => array( 'label' => 'FLUX.2 Pro (Black Forest Labs)' ),
+			'google/nano-banana-pro'        => array( 'label' => 'Nano Banana Pro (Google)' ),
+			'xai/grok-imagine-image-v2'     => array( 'label' => 'Grok Imagine Image 2 (xAI)' ),
+			'alibaba/qwen-image-3-0'        => array( 'label' => 'Qwen Image 3.0 (Alibaba)' ),
+			'pruna/p-image'                 => array( 'label' => 'P-Image (Pruna)' ),
 		);
 	}
 
@@ -95,6 +108,24 @@ final class Wiro_AI_Models {
 			return '';
 		}
 		return $owner . '/' . $project;
+	}
+
+	/**
+	 * The model to run for a saved slug: the replacement of a model its maker
+	 * has shut down (see REPLACED), else the slug itself.
+	 *
+	 * @param string   $slug Model slug.
+	 * @param int|null $now  Unix time, for tests. Defaults to now.
+	 * @return string
+	 */
+	public static function current_slug( $slug, $now = null ) {
+		$slug = (string) $slug;
+		if ( ! isset( self::REPLACED[ $slug ] ) ) {
+			return $slug;
+		}
+		list( $replacement, $date ) = self::REPLACED[ $slug ];
+		$now                        = null === $now ? time() : (int) $now;
+		return $now >= strtotime( $date . ' 00:00:00 UTC' ) ? $replacement : $slug;
 	}
 
 	/**

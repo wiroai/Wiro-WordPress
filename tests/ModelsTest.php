@@ -44,6 +44,30 @@ final class ModelsTest extends TestCase {
 	}
 
 	/**
+	 * A model its maker shut down is replaced from its shutdown date on.
+	 */
+	public function test_current_slug_replaces_shut_down_models() {
+		$before = strtotime( '2026-12-10 23:59:59 UTC' );
+		$after  = strtotime( '2026-12-11 00:00:00 UTC' );
+		$this->assertSame( 'openai/gpt-5-nano', Wiro_AI_Models::current_slug( 'openai/gpt-5-nano', $before ) );
+		$this->assertSame( 'openai/gpt-6-luna', Wiro_AI_Models::current_slug( 'openai/gpt-5-nano', $after ) );
+		$this->assertSame( 'openai/gpt-6-1-terra', Wiro_AI_Models::current_slug( 'openai/gpt-5-mini', $after ) );
+		$this->assertSame( 'openai/gpt-image-2', Wiro_AI_Models::current_slug( 'openai/gpt-image-2', strtotime( '2027-02-09 23:59:59 UTC' ) ) );
+		$this->assertSame( 'openai/gpt-image-2-6-sunburst', Wiro_AI_Models::current_slug( 'openai/gpt-image-2', strtotime( '2027-02-10 00:00:00 UTC' ) ) );
+		$this->assertSame( 'openai/gpt-image-2-6-sunburst-custom', Wiro_AI_Models::current_slug( 'openai/gpt-image-2-custom', strtotime( '2027-02-10 00:00:00 UTC' ) ) );
+		$this->assertSame( 'openai/gpt-5-4-nano', Wiro_AI_Models::current_slug( 'openai/gpt-5-4-nano', strtotime( '2027-03-31 23:59:59 UTC' ) ) );
+		$this->assertSame( 'openai/gpt-6-luna', Wiro_AI_Models::current_slug( 'openai/gpt-5-4-nano', strtotime( '2027-04-01 00:00:00 UTC' ) ) );
+		$this->assertSame( 'google/nano-banana-2-1', Wiro_AI_Models::current_slug( 'google/nano-banana-2-1', $after ) );
+		$this->assertSame( '', Wiro_AI_Models::current_slug( '' ) );
+		foreach ( Wiro_AI_Models::REPLACED as $slug => $replacement ) {
+			$this->assertSame( $slug, Wiro_AI_Models::normalize_slug( $slug ) );
+			$this->assertSame( $replacement[0], Wiro_AI_Models::normalize_slug( $replacement[0] ) );
+			$this->assertArrayNotHasKey( $replacement[0], Wiro_AI_Models::REPLACED );
+			$this->assertNotFalse( strtotime( $replacement[1] . ' 00:00:00 UTC' ) );
+		}
+	}
+
+	/**
 	 * Anything that is not owner/project is rejected.
 	 */
 	public function test_normalize_slug_rejects_bad_values() {

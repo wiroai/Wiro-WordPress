@@ -4,7 +4,7 @@ Tags: ai, featured image, alt text, image generator, text to speech
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,7 +38,7 @@ Edits are saved as new images. The original stays in the Media Library, and the 
 
 = Models =
 
-Each task has its own model menu, filled from the Wiro AI catalog by category, with the price of each model next to its name. The recommended models come first, for example Nano Banana 2.1, GPT Image 2, Seedream 5 Pro and FLUX.2 Pro for images, ElevenLabs Eleven v4 and Gemini TTS for narration, and Gemini or GPT for alt text and suggestions. Pick a default per task in the settings and change it for any request.
+Each task has its own model menu, filled from the Wiro AI catalog by category, with the price of each model next to its name. The recommended models come first, for example Nano Banana 2.1, GPT Image 2.6 Sunburst, Seedream 5 Pro and FLUX.2 Pro for images, ElevenLabs Eleven v4 and Gemini TTS for narration, and Gemini or GPT for alt text and suggestions. Pick a default per task in the settings and change it for any request.
 
 = Control and privacy =
 
@@ -149,6 +149,10 @@ Wiro AI privacy policy: https://wiro.ai/agreement/privacy-policy
 
 == Changelog ==
 
+= 1.1.2 =
+* Recommended models move off OpenAI models that are shut down or shutting down: GPT Image 2.6 Sunburst replaces GPT Image 2 for images and edits, GPT-6 Luna and GPT-6.1 Terra replace GPT-5 Nano and GPT-5 Mini for alt text and text suggestions.
+* A default model picked in the settings moves to its replacement on the day its maker shuts it down, so saved settings keep working.
+
 = 1.1.1 =
 * Prices follow Wiro AI's renamed price methods, including the new price per second of input video.
 * The price line names each price's unit: per prompt character, per output file, per second of input audio or video, per second of output video, per input and output token.
@@ -167,6 +171,9 @@ Wiro AI privacy policy: https://wiro.ai/agreement/privacy-policy
 * First release: featured image panel, Wiro AI Image block, settings page with a connection check.
 
 == Upgrade Notice ==
+
+= 1.1.2 =
+Alt text and text suggestions work again for sites that picked GPT-5 Nano or GPT-5 Mini, which OpenAI has shut down.
 
 = 1.1.1 =
 Prices work with Wiro AI's renamed price methods.
