@@ -4,7 +4,7 @@ Tags: ai, featured image, alt text, image generator, text to speech
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.3
+Stable tag: 1.1.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -149,6 +149,9 @@ Wiro AI privacy policy: https://wiro.ai/agreement/privacy-policy
 
 == Changelog ==
 
+= 1.1.4 =
+* A default edit model of FLUX.1 Fill Dev moves to FireRed Image Edit 1.1 on December 14, 2026, not to MOSS AnyPaint. Edits send a picture and a prompt with no mask, and without a mask MOSS AnyPaint adds room around the picture instead of changing it in place.
+
 = 1.1.3 =
 * Recommended models move off models that Wiro AI retires: FireRed Image Edit 1.1 replaces FireRed Image Edit for edits and Kandinsky ImageSR 2.0 replaces Flux Upscaler for upscaling (both retire on December 14, 2026), and Gemini 3.8 Flash TTS replaces Gemini 3.1 Flash TTS for narration (retires on December 17, 2026).
 * A default model picked in the settings moves to its replacement on the retire date, so saved settings keep working. FLUX.1 Fill Dev moves to MOSS AnyPaint (December 14) and Gemini 2.5 TTS to Gemini 3.8 Flash TTS (December 17).
@@ -177,6 +180,9 @@ Wiro AI privacy policy: https://wiro.ai/agreement/privacy-policy
 * First release: featured image panel, Wiro AI Image block, settings page with a connection check.
 
 == Upgrade Notice ==
+
+= 1.1.4 =
+Sites that picked FLUX.1 Fill Dev for edits move to FireRed Image Edit 1.1 when Wiro AI retires it on December 14, 2026, so edits still change the picture in place.
 
 = 1.1.3 =
 Sites that picked FireRed Image Edit, Flux Upscaler, FLUX.1 Fill Dev, Gemini 3.1 Flash TTS or Gemini 2.5 TTS keep working after Wiro AI retires them on December 14 and 17, 2026.
