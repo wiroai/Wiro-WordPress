@@ -2,7 +2,7 @@
 Contributors: wiroai
 Tags: ai, featured image, alt text, image generator, text to speech
 Requires at least: 6.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.1.2
 License: GPLv2 or later
@@ -152,6 +152,7 @@ Wiro AI privacy policy: https://wiro.ai/agreement/privacy-policy
 = 1.1.2 =
 * Recommended models move off OpenAI models that are shut down or shutting down: GPT Image 2.6 Sunburst replaces GPT Image 2 for images and edits, GPT-6 Luna and GPT-6.1 Terra replace GPT-5 Nano and GPT-5 Mini for alt text and text suggestions.
 * A default model picked in the settings moves to its replacement on the day its maker shuts it down, so saved settings keep working.
+* Tested with WordPress 7.2.
 
 = 1.1.1 =
 * Prices follow Wiro AI's renamed price methods, including the new price per second of input video.

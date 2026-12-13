@@ -6,7 +6,7 @@
 
 Featured images, image editing, upscaling, background removal, alt text, narration and SEO suggestions in WordPress, with models from the Wiro AI catalog of 1,000+.
 
-[![WordPress.org](https://img.shields.io/wordpress/plugin/v/wiro-ai?style=for-the-badge&label=WordPress.org&color=111111)](https://wordpress.org/plugins/wiro-ai/) [![CI](https://img.shields.io/github/actions/workflow/status/wiroai/Wiro-WordPress/ci.yml?branch=main&style=for-the-badge&label=CI&color=111111)](https://github.com/wiroai/Wiro-WordPress/actions/workflows/ci.yml) [![WordPress 6.6+](https://img.shields.io/badge/WordPress-6.6%2B-111111?style=for-the-badge)](./readme.txt) [![Tested up to 7.1](https://img.shields.io/badge/tested%20up%20to-7.1-111111?style=for-the-badge)](./readme.txt) [![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-111111?style=for-the-badge)](./readme.txt) [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-111111?style=for-the-badge)](./LICENSE)
+[![WordPress.org](https://img.shields.io/wordpress/plugin/v/wiro-ai?style=for-the-badge&label=WordPress.org&color=111111)](https://wordpress.org/plugins/wiro-ai/) [![CI](https://img.shields.io/github/actions/workflow/status/wiroai/Wiro-WordPress/ci.yml?branch=main&style=for-the-badge&label=CI&color=111111)](https://github.com/wiroai/Wiro-WordPress/actions/workflows/ci.yml) [![WordPress 6.6+](https://img.shields.io/badge/WordPress-6.6%2B-111111?style=for-the-badge)](./readme.txt) [![Tested up to 7.2](https://img.shields.io/badge/tested%20up%20to-7.2-111111?style=for-the-badge)](./readme.txt) [![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-111111?style=for-the-badge)](./readme.txt) [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-111111?style=for-the-badge)](./LICENSE)
 
 [Website](https://wiro.ai) · [WordPress.org](https://wordpress.org/plugins/wiro-ai/) · [Models](https://wiro.ai/models) · [Docs](https://wiro.ai/docs) · [Dashboard](https://wiro.ai/panel)
 
@@ -71,7 +71,7 @@ To install it by hand instead:
 
 To build the zip yourself, clone the repository and run `bin/build-zip.sh`. It writes `build/wiro-ai.zip` with only the files the plugin needs.
 
-The plugin needs WordPress 6.6 or newer and PHP 7.4 or newer. It is tested up to WordPress 7.1. The editor tools need the block editor; the Media Library tools, the bulk screen and the usage history work with either editor.
+The plugin needs WordPress 6.6 or newer and PHP 7.4 or newer. It is tested up to WordPress 7.2. The editor tools need the block editor; the Media Library tools, the bulk screen and the usage history work with either editor.
 
 ## Set your API key
 
