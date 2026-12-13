@@ -38,7 +38,7 @@ final class Wiro_AI_Models {
 		'openai/gpt-5-nano'                 => array( 'openai/gpt-6-luna', '2026-12-11' ),
 		'openai/gpt-5-mini'                 => array( 'openai/gpt-6-1-terra', '2026-12-11' ),
 		'wiroai/flux-upscaler'              => array( 'kandinskylab/kandinsky-imagesr-2-0', '2026-12-14' ),
-		'black-forest-labs/flux-1-fill-dev' => array( 'yijunwang2/moss-anypaint', '2026-12-14' ),
+		'black-forest-labs/flux-1-fill-dev' => array( 'fireredteam/firered-image-edit-1-1', '2026-12-14' ),
 		'fireredteam/firered-image-edit'    => array( 'fireredteam/firered-image-edit-1-1', '2026-12-14' ),
 		'google/gemini-3-1-tts'             => array( 'google/gemini-3-8-flash-tts', '2026-12-17' ),
 		'google/gemini-2-5-tts'             => array( 'google/gemini-3-8-flash-tts', '2026-12-17' ),

@@ -60,7 +60,8 @@ final class ModelsTest extends TestCase {
 		$this->assertSame( 'fireredteam/firered-image-edit', Wiro_AI_Models::current_slug( 'fireredteam/firered-image-edit', strtotime( '2026-12-13 23:59:59 UTC' ) ) );
 		$this->assertSame( 'fireredteam/firered-image-edit-1-1', Wiro_AI_Models::current_slug( 'fireredteam/firered-image-edit', strtotime( '2026-12-14 00:00:00 UTC' ) ) );
 		$this->assertSame( 'kandinskylab/kandinsky-imagesr-2-0', Wiro_AI_Models::current_slug( 'wiroai/flux-upscaler', strtotime( '2026-12-14 00:00:00 UTC' ) ) );
-		$this->assertSame( 'yijunwang2/moss-anypaint', Wiro_AI_Models::current_slug( 'black-forest-labs/flux-1-fill-dev', strtotime( '2026-12-14 00:00:00 UTC' ) ) );
+		$this->assertSame( 'black-forest-labs/flux-1-fill-dev', Wiro_AI_Models::current_slug( 'black-forest-labs/flux-1-fill-dev', strtotime( '2026-12-13 23:59:59 UTC' ) ) );
+		$this->assertSame( 'fireredteam/firered-image-edit-1-1', Wiro_AI_Models::current_slug( 'black-forest-labs/flux-1-fill-dev', strtotime( '2026-12-14 00:00:00 UTC' ) ) );
 		$this->assertSame( 'google/gemini-3-1-tts', Wiro_AI_Models::current_slug( 'google/gemini-3-1-tts', strtotime( '2026-12-16 23:59:59 UTC' ) ) );
 		$this->assertSame( 'google/gemini-3-8-flash-tts', Wiro_AI_Models::current_slug( 'google/gemini-3-1-tts', strtotime( '2026-12-17 00:00:00 UTC' ) ) );
 		$this->assertSame( 'google/gemini-3-8-flash-tts', Wiro_AI_Models::current_slug( 'google/gemini-2-5-tts', strtotime( '2026-12-17 00:00:00 UTC' ) ) );
