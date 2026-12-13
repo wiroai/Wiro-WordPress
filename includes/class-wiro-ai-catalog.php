@@ -64,7 +64,7 @@ class Wiro_AI_Catalog {
 					'google/nano-banana-pro',
 					'black-forest-labs/flux-2-pro',
 					'alibaba/qwen-image-3-0-pro',
-					'fireredteam/firered-image-edit',
+					'fireredteam/firered-image-edit-1-1',
 				),
 			),
 			'upscale'    => array(
@@ -74,7 +74,7 @@ class Wiro_AI_Catalog {
 				'input'       => 'image',
 				'output'      => 'image',
 				'skip'        => '/video/i',
-				'recommended' => array( 'xinntao/real-esrgan', 'wiro/image-restoration', 'wiroai/flux-upscaler' ),
+				'recommended' => array( 'xinntao/real-esrgan', 'wiro/image-restoration', 'kandinskylab/kandinsky-imagesr-2-0' ),
 			),
 			'background' => array(
 				'label'       => __( 'Remove the background', 'wiro-ai' ),
@@ -92,7 +92,7 @@ class Wiro_AI_Catalog {
 				'skip'        => '/sound-effects|dialogue|realtime|faceless|voice-clone/i',
 				'skip_cats'   => array( 'voice-clone', 'speech-to-speech', 'realtime-tts', 'text-to-video', 'video-generator', 'talking-head' ),
 				'max_chars'   => 10000,
-				'recommended' => array( 'elevenlabs/eleven-v4-turbo', 'elevenlabs/eleven-v4', 'google/gemini-3-1-tts', 'wiro/kokoro-tts' ),
+				'recommended' => array( 'elevenlabs/eleven-v4-turbo', 'elevenlabs/eleven-v4', 'google/gemini-3-8-flash-tts', 'wiro/kokoro-tts' ),
 			),
 			'alt'        => array(
 				'label'       => __( 'Alt text for images', 'wiro-ai' ),
@@ -121,8 +121,7 @@ class Wiro_AI_Catalog {
 
 	/**
 	 * Default model of a task: the one picked in the settings (or its
-	 * replacement once its maker shuts it down), or the first recommended
-	 * model.
+	 * replacement once it shuts down), or the first recommended model.
 	 *
 	 * @param string $task Task key.
 	 * @return string Model slug.

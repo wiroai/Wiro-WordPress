@@ -88,15 +88,15 @@ define( 'WIRO_AI_API_SECRET', 'your-api-secret' ); // Only for signature-based p
 
 ## Models
 
-Every task has its own model menu. The recommended models come first; the rest of the menu is every model of the task's category in the Wiro AI catalog (or, for the LLM tasks, every gateway model with a listed token price), named by `owner/slug` with its price. Pick a default per task in the settings and change it for any request. When a model's maker shuts it down, a default picked in the settings moves to its replacement on that date: `openai/gpt-5-nano` to `openai/gpt-6-luna` and `openai/gpt-5-mini` to `openai/gpt-6-1-terra` (both shut down), from February 10, 2027 `openai/gpt-image-2` to `openai/gpt-image-2-6-sunburst` and `openai/gpt-image-2-custom` to `openai/gpt-image-2-6-sunburst-custom`, and from April 1, 2027 `openai/gpt-5-4-nano` to `openai/gpt-6-luna`.
+Every task has its own model menu. The recommended models come first; the rest of the menu is every model of the task's category in the Wiro AI catalog (or, for the LLM tasks, every gateway model with a listed token price), named by `owner/slug` with its price. Pick a default per task in the settings and change it for any request. When a model shuts down, because its maker ends it or Wiro AI retires it, a default picked in the settings moves to its replacement on that date: `openai/gpt-5-nano` to `openai/gpt-6-luna` and `openai/gpt-5-mini` to `openai/gpt-6-1-terra` (both shut down), from December 14, 2026 `fireredteam/firered-image-edit` to `fireredteam/firered-image-edit-1-1`, `wiroai/flux-upscaler` to `kandinskylab/kandinsky-imagesr-2-0` and `black-forest-labs/flux-1-fill-dev` to `yijunwang2/moss-anypaint`, from December 17, 2026 `google/gemini-3-1-tts` and `google/gemini-2-5-tts` to `google/gemini-3-8-flash-tts`, from February 10, 2027 `openai/gpt-image-2` to `openai/gpt-image-2-6-sunburst` and `openai/gpt-image-2-custom` to `openai/gpt-image-2-6-sunburst-custom`, and from April 1, 2027 `openai/gpt-5-4-nano` to `openai/gpt-6-luna`.
 
 | Task | Catalog category | Recommended models |
 | --- | --- | --- |
 | Images from a prompt | `text-to-image` | `google/nano-banana-2-1` (default), `openai/gpt-image-2-6-sunburst`, `bytedance/seedream-v5-pro`, `black-forest-labs/flux-2-pro`, `google/nano-banana-pro`, `xai/grok-imagine-image-v2`, `alibaba/qwen-image-3-0`, `pruna/p-image` |
-| Edit with a prompt | `image-editing` | `google/nano-banana-2-1` (default), `openai/gpt-image-2-6-sunburst`, `bytedance/seedream-v5-pro`, `google/nano-banana-pro`, `black-forest-labs/flux-2-pro`, `alibaba/qwen-image-3-0-pro`, `fireredteam/firered-image-edit` |
-| Upscale | `upscale` | `xinntao/real-esrgan` (default), `wiro/image-restoration`, `wiroai/flux-upscaler` |
+| Edit with a prompt | `image-editing` | `google/nano-banana-2-1` (default), `openai/gpt-image-2-6-sunburst`, `bytedance/seedream-v5-pro`, `google/nano-banana-pro`, `black-forest-labs/flux-2-pro`, `alibaba/qwen-image-3-0-pro`, `fireredteam/firered-image-edit-1-1` |
+| Upscale | `upscale` | `xinntao/real-esrgan` (default), `wiro/image-restoration`, `kandinskylab/kandinsky-imagesr-2-0` |
 | Remove the background | `background-removal` | `wiro/remove-background` (default), `briaai/rmbg-2-0`, `ideogram/remove-background`, `zhengpeng7/birefnet` |
-| Narration | `text-to-speech` | `elevenlabs/eleven-v4-turbo` (default), `elevenlabs/eleven-v4`, `google/gemini-3-1-tts`, `wiro/kokoro-tts` |
+| Narration | `text-to-speech` | `elevenlabs/eleven-v4-turbo` (default), `elevenlabs/eleven-v4`, `google/gemini-3-8-flash-tts`, `wiro/kokoro-tts` |
 | Alt text | LLM gateway, models that read images | `google/gemini-3-5-flash-lite` (default), `openai/gpt-6-luna`, `google/gemini-3-flash`, `openai/gpt-6-1-terra` |
 | Titles, excerpt and SEO | LLM gateway | `google/gemini-3-5-flash-lite` (default), `openai/gpt-6-1-terra`, `google/gemini-3-flash`, `claude/sonnet-5` |
 

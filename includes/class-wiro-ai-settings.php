@@ -510,7 +510,8 @@ class Wiro_AI_Settings {
 		if ( ! $voices['options'] ) {
 			printf( '<input type="text" id="wiro_ai_voice" name="%1$s[voice]" value="%2$s" class="regular-text" />', esc_attr( self::OPTION ), esc_attr( $settings['voice'] ) );
 		} else {
-			$current = in_array( $settings['voice'], $voices['options'], true ) ? $settings['voice'] : $voices['default'];
+			$current = Wiro_AI_Models::match_option( $settings['voice'], $voices['options'] );
+			$current = '' !== $current ? $current : $voices['default'];
 			printf( '<select id="wiro_ai_voice" name="%s[voice]">', esc_attr( self::OPTION ) );
 			foreach ( $voices['options'] as $voice ) {
 				printf( '<option value="%1$s" %2$s>%1$s</option>', esc_attr( $voice ), selected( $current, $voice, false ) );

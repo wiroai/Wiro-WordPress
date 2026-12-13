@@ -4,7 +4,7 @@ Tags: ai, featured image, alt text, image generator, text to speech
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -149,6 +149,11 @@ Wiro AI privacy policy: https://wiro.ai/agreement/privacy-policy
 
 == Changelog ==
 
+= 1.1.3 =
+* Recommended models move off models that Wiro AI retires: FireRed Image Edit 1.1 replaces FireRed Image Edit for edits and Kandinsky ImageSR 2.0 replaces Flux Upscaler for upscaling (both retire on December 14, 2026), and Gemini 3.8 Flash TTS replaces Gemini 3.1 Flash TTS for narration (retires on December 17, 2026).
+* A default model picked in the settings moves to its replacement on the retire date, so saved settings keep working. FLUX.1 Fill Dev moves to MOSS AnyPaint (December 14) and Gemini 2.5 TTS to Gemini 3.8 Flash TTS (December 17).
+* The 2x or 4x upscale factor reaches models whose factor menu is named "scale", and a saved narration voice finds the same voice on a model that writes voice names in lowercase.
+
 = 1.1.2 =
 * Recommended models move off OpenAI models that are shut down or shutting down: GPT Image 2.6 Sunburst replaces GPT Image 2 for images and edits, GPT-6 Luna and GPT-6.1 Terra replace GPT-5 Nano and GPT-5 Mini for alt text and text suggestions.
 * A default model picked in the settings moves to its replacement on the day its maker shuts it down, so saved settings keep working.
@@ -172,6 +177,9 @@ Wiro AI privacy policy: https://wiro.ai/agreement/privacy-policy
 * First release: featured image panel, Wiro AI Image block, settings page with a connection check.
 
 == Upgrade Notice ==
+
+= 1.1.3 =
+Sites that picked FireRed Image Edit, Flux Upscaler, FLUX.1 Fill Dev, Gemini 3.1 Flash TTS or Gemini 2.5 TTS keep working after Wiro AI retires them on December 14 and 17, 2026.
 
 = 1.1.2 =
 Alt text and text suggestions work again for sites that picked GPT-5 Nano or GPT-5 Mini, which OpenAI has shut down.
