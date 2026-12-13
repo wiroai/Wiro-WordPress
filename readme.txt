@@ -38,7 +38,7 @@ Edits are saved as new images. The original stays in the Media Library, and the 
 
 = Models =
 
-Each task has its own model menu, filled from the Wiro AI catalog by category, with the price of each model next to its name. The recommended models come first, for example Nano Banana 2.1, GPT Image 2, Seedream 5 Pro and FLUX.2 Pro for images, ElevenLabs Eleven v4 and Gemini TTS for narration, and Gemini or GPT for alt text and suggestions. Pick a default per task in the settings and change it for any request.
+Each task has its own model menu, filled from the Wiro AI catalog by category, with the price of each model next to its name. The recommended models come first, for example Nano Banana 2.1, GPT Image 2.6 Sunburst, Seedream 5 Pro and FLUX.2 Pro for images, ElevenLabs Eleven v4 and Gemini TTS for narration, and Gemini or GPT for alt text and suggestions. Pick a default per task in the settings and change it for any request.
 
 = Control and privacy =
 
