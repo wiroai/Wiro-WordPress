@@ -5,11 +5,12 @@
  * Plain PHP with no WordPress calls, so the unit tests can load it on its own.
  * It follows the way Wiro AI bills a run: the first price row whose values all
  * match the run's settings (or, when rows count files, the valid row with the
- * highest count), then the row's priceMethod: per-run, per-output-file,
- * per-input-character, per-output-megapixel (started 1024 x 1024 blocks of the
- * output), and so on. A price is followed by Wiro AI's own words for its
- * method ("per second of input audio"), never by the method's id. A model
- * without price rows is billed for its run time.
+ * highest count), then the row's priceMethod: per-run, per-output-file (plus
+ * what each input image adds to every output file), per-input-character,
+ * per-output-megapixel (started 1024 x 1024 blocks of the output), and so on.
+ * A price is followed by Wiro AI's own words for its method ("per second of
+ * input audio"), never by the method's id. A model without price rows is
+ * billed for its run time.
  *
  * @package WiroAI
  */
@@ -165,10 +166,11 @@ final class Wiro_AI_Pricing {
 	/**
 	 * Short price for a model list, such as "$0.034" or "about $0.022".
 	 *
-	 * @param array $model Tool/List record.
+	 * @param array $model  Tool/List record.
+	 * @param int   $images Input images every request of the list's task sends.
 	 * @return string Empty when nothing useful is known.
 	 */
-	public static function short_label( array $model ) {
+	public static function short_label( array $model, $images = 0 ) {
 		$rows = self::rows( isset( $model['dynamicprice'] ) ? $model['dynamicprice'] : null );
 		if ( ! $rows ) {
 			$estimate = isset( $model['approximatelycost'] ) && is_numeric( $model['approximatelycost'] ) ? (float) $model['approximatelycost'] : 0.0;
@@ -177,7 +179,7 @@ final class Wiro_AI_Pricing {
 		$prices = array();
 		foreach ( $rows as $row ) {
 			if ( isset( $row['price'] ) && is_numeric( $row['price'] ) ) {
-				$prices[] = (float) $row['price'];
+				$prices[] = (float) $row['price'] + $images * self::image_price( $row );
 			}
 		}
 		$method = (string) $rows[0]['priceMethod'];
@@ -242,6 +244,8 @@ final class Wiro_AI_Pricing {
 			'per_character'           => '%s per prompt character',
 			'chars_at'                => '%1$s characters at %2$s each.',
 			'per_output'              => '%s per output file.',
+			'input_image'             => 'This includes %1$s for 1 input image, which adds %2$s to every output file.',
+			'input_images'            => 'This includes %1$s for %2$d input images. Each adds %3$s to every output file.',
 			'per_input_audio_second'  => '%s per second of input audio',
 			'per_input_video_second'  => '%s per second of input video',
 			'per_output_video_second' => '%s per second of output video',
@@ -278,6 +282,12 @@ final class Wiro_AI_Pricing {
 			case 'per_output':
 				/* translators: %s: price such as $0.03. */
 				return __( '%s per output file.', 'wiro-ai' );
+			case 'input_image':
+				/* translators: 1: part of the price such as $0.01, 2: price of one input image on one output file. */
+				return __( 'This includes %1$s for 1 input image, which adds %2$s to every output file.', 'wiro-ai' );
+			case 'input_images':
+				/* translators: 1: part of the price such as $0.06, 2: number of input images, 3: price of one input image on one output file. */
+				return __( 'This includes %1$s for %2$d input images. Each adds %3$s to every output file.', 'wiro-ai' );
 			case 'per_input_audio_second':
 				/* translators: %s: price such as $0.01. */
 				return __( '%s per second of input audio', 'wiro-ai' );
@@ -336,9 +346,17 @@ final class Wiro_AI_Pricing {
 				return self::result( $price, false, $price > 0 ? self::format_usd( $price ) : self::t( 'free' ), $note );
 			case 'per-output-file':
 				$count  = self::output_count( $params );
+				$images = self::image_count( $params );
+				$added  = self::image_price( $row ) * $scale;
+				$price += $images * $added;
 				$amount = $price * $count;
 				$sub    = $count > 1 ? sprintf( self::t( 'per_output' ), self::format_usd( $price ) ) : '';
-				return self::result( $amount, false, $amount > 0 ? self::format_usd( $amount ) : self::t( 'free' ), trim( $note . ' ' . $sub ) );
+				if ( 1 === $images && $added > 0 ) {
+					$sub .= ' ' . sprintf( self::t( 'input_image' ), self::format_usd( $added * $count ), self::format_usd( $added ) );
+				} elseif ( $images > 1 && $added > 0 ) {
+					$sub .= ' ' . sprintf( self::t( 'input_images' ), self::format_usd( $added * $images * $count ), $images, self::format_usd( $added ) );
+				}
+				return self::result( $amount, false, $amount > 0 ? self::format_usd( $amount ) : self::t( 'free' ), $note . ' ' . trim( $sub ) );
 			case 'per-input-character':
 				$chars = isset( $context['chars'] ) ? max( 0, (int) $context['chars'] ) : 0;
 				if ( 0 === $chars ) {
@@ -413,12 +431,49 @@ final class Wiro_AI_Pricing {
 	 * @return int
 	 */
 	private static function output_count( array $params ) {
-		foreach ( array( 'n', 'samples', 'numberOfImages', 'numImages', 'numOutputs', 'numberOfOutputs', 'count', 'batchSize' ) as $key ) {
+		foreach ( array( 'samples', 'n', 'numberOfImages', 'numImages', 'numOutputs', 'numberOfOutputs', 'count', 'batchSize' ) as $key ) {
 			if ( isset( $params[ $key ] ) && is_numeric( $params[ $key ] ) && (int) $params[ $key ] > 0 ) {
 				return (int) $params[ $key ];
 			}
 		}
 		return 1;
+	}
+
+	/**
+	 * Number of input images a run sends: the entries of the four image
+	 * fields. A mask or a markup is not one. Outside a list, one address is one
+	 * image and several addresses with commas between them are that many.
+	 *
+	 * @param array $params Run parameters.
+	 * @return int
+	 */
+	private static function image_count( array $params ) {
+		$count = 0;
+		foreach ( array( 'inputImage', 'inputImageUrl', 'inputImageMultiple', 'inputImageUrlMultiple' ) as $key ) {
+			$value = isset( $params[ $key ] ) ? $params[ $key ] : '';
+			$list  = is_array( $value ) ? $value : explode( ',', (string) $value );
+			$list  = array_filter( array_map( 'trim', array_map( 'strval', $list ) ), 'strlen' );
+			if ( is_array( $value ) || count( preg_grep( '#^https?://#i', $list ) ) === count( $list ) ) {
+				$count += count( $list );
+			} else {
+				++$count;
+			}
+		}
+		return $count;
+	}
+
+	/**
+	 * What each input image adds to every output file of a price row.
+	 * Per-output-megapixel rows use priceInput in their own way.
+	 *
+	 * @param array $row Price row.
+	 * @return float
+	 */
+	private static function image_price( array $row ) {
+		if ( 'per-output-file' !== $row['priceMethod'] || ! isset( $row['priceInput'] ) || ! is_numeric( $row['priceInput'] ) ) {
+			return 0.0;
+		}
+		return max( 0.0, (float) $row['priceInput'] );
 	}
 
 	/**

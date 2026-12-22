@@ -48,6 +48,91 @@ final class PricingTest extends TestCase {
 	}
 
 	/**
+	 * A row with priceInput adds it to every output file for each input image.
+	 */
+	public function test_per_output_file_counts_input_images() {
+		$cases = array(
+			array( 0.006, '{"samples":"1"}', 0.006 ),
+			array( 0.006, '{"samples":"1","inputImage":["a.png"]}', 0.016 ),
+			array( 0.006, '{"samples":3,"inputImage":["a.png","b.png"]}', 0.078 ),
+			array( 0.025, '{"samples":"2","inputImage":["a.png"],"inputImageMask":["m.png"],"inputImageMarkup":["k.png"]}', 0.07 ),
+			array( 0.025, '{"samples":"1","inputImage":["a.png"],"inputImageUrl":"https://x.test/1.png,https://x.test/2.png"}', 0.055 ),
+			array( 0.025, '{"samples":"1","inputImage":[""," ","a.png"]}', 0.035 ),
+			array( 0.025, '{"samples":"2","inputImage":"https://x.test/1.png"}', 0.07 ),
+			array( 0.025, '{"samples":"1","inputImage":["a.png","a.png"]}', 0.045 ),
+			array( 0.05, '{"n":"4","inputImage":["a.png"]}', 0.24 ),
+			array( 0.025, '{"inputImageUrl":"https://x.test/a,b.png","inputImageUrlMultiple":["https://x.test/1.png"]}', 0.045 ),
+		);
+		foreach ( $cases as $case ) {
+			list( $price, $params, $amount ) = $case;
+
+			$model = array( 'dynamicprice' => '[{"inputs":{},"price":' . $price . ',"priceInput":0.01,"priceMethod":"per-output-file"}]' );
+			$quote = Wiro_AI_Pricing::quote( $model, json_decode( $params, true ) );
+			$this->assertEqualsWithDelta( $amount, $quote['amount'], 0.0000001, $params );
+		}
+
+		$model = array( 'dynamicprice' => '[{"inputs":{},"price":0.03,"priceMethod":"per-output-file"}]' );
+		$quote = Wiro_AI_Pricing::quote(
+			$model,
+			array(
+				'samples'    => '2',
+				'inputImage' => array( 'a.png', 'b.png' ),
+			)
+		);
+		$this->assertEqualsWithDelta( 0.06, $quote['amount'], 0.0000001 );
+		$this->assertSame( '$0.03 per output file.', $quote['note'] );
+	}
+
+	/**
+	 * The note says how much of the price the input images are.
+	 */
+	public function test_input_image_note() {
+		$model = array( 'dynamicprice' => '[{"inputs":{},"price":0.013,"priceInput":0.01,"priceMethod":"per-output-file"}]' );
+		$quote = Wiro_AI_Pricing::quote( $model, array( 'inputImage' => array( 'a.png' ) ) );
+		$this->assertSame( '$0.023', $quote['label'] );
+		$this->assertSame( 'This includes $0.01 for 1 input image, which adds $0.01 to every output file.', $quote['note'] );
+
+		$quote = Wiro_AI_Pricing::quote(
+			$model,
+			array(
+				'samples'    => 3,
+				'inputImage' => array( 'a.png', 'b.png' ),
+			)
+		);
+		$this->assertSame( '$0.099', $quote['label'] );
+		$this->assertSame( '$0.033 per output file. This includes $0.06 for 2 input images. Each adds $0.01 to every output file.', $quote['note'] );
+
+		$quote = Wiro_AI_Pricing::quote( $model, array() );
+		$this->assertSame( '$0.013', $quote['label'] );
+		$this->assertSame( '', $quote['note'] );
+
+		$model['discount'] = 50;
+		$quote             = Wiro_AI_Pricing::quote( $model, array( 'inputImage' => array( 'a.png' ) ) );
+		$this->assertEqualsWithDelta( 0.0115, $quote['amount'], 0.0000001 );
+		$this->assertSame( '50% off. This includes $0.005 for 1 input image, which adds $0.005 to every output file.', $quote['note'] );
+	}
+
+	/**
+	 * The image of an edit counts in each kind of field a model takes it in.
+	 */
+	public function test_the_image_of_an_edit_counts() {
+		$model = array( 'dynamicprice' => '[{"inputs":{},"price":0.013,"priceInput":0.01,"priceMethod":"per-output-file"}]' );
+		foreach ( array( 'combinefileinput', 'fileinput', 'multifileinput' ) as $type ) {
+			$items  = array(
+				array(
+					'id'       => 'inputImage',
+					'type'     => $type,
+					'required' => false,
+					'default'  => '',
+					'options'  => array(),
+				),
+			);
+			$params = Wiro_AI_Models::build_run_params( $items, array( 'image_url' => 'https://cdn1.wiro.ai/placeholder.png' ) );
+			$this->assertSame( '$0.023', Wiro_AI_Pricing::quote( $model, $params )['label'], $type );
+		}
+	}
+
+	/**
 	 * Per-character prices use the length of the text.
 	 */
 	public function test_per_input_character_uses_characters() {
@@ -235,5 +320,16 @@ final class PricingTest extends TestCase {
 		$this->assertSame( '$0.04', Wiro_AI_Pricing::short_label( array( 'dynamicprice' => '[{"inputs":{},"price":0.04,"priceMethod":"per-output-file"}]' ) ) );
 		$this->assertSame( 'set when the run ends', Wiro_AI_Pricing::short_label( array( 'dynamicprice' => '[{"inputs":{},"price":0,"priceMethod":"reported-price"}]' ) ) );
 		$this->assertSame( '', Wiro_AI_Pricing::short_label( array() ) );
+	}
+
+	/**
+	 * Lists for a task that sends an image count it in the price.
+	 */
+	public function test_short_label_counts_the_image_of_a_task() {
+		$model = array( 'dynamicprice' => '[{"inputs":{"q":"low"},"price":0.013,"priceInput":0.01,"priceMethod":"per-output-file"},{"inputs":{"q":"high"},"price":0.05,"priceInput":0.01,"priceMethod":"per-output-file"}]' );
+		$this->assertSame( 'from $0.013', Wiro_AI_Pricing::short_label( $model ) );
+		$this->assertSame( 'from $0.023', Wiro_AI_Pricing::short_label( $model, 1 ) );
+		$this->assertSame( '$0.04', Wiro_AI_Pricing::short_label( array( 'dynamicprice' => '[{"inputs":{},"price":0.04,"priceMethod":"per-output-file"}]' ), 1 ) );
+		$this->assertSame( '$0.03', Wiro_AI_Pricing::short_label( array( 'dynamicprice' => '[{"inputs":{"inputImage":"QUANTITY:0"},"price":0.03,"priceExtra":0.015,"priceInput":0.015,"priceMethod":"per-output-megapixel"}]' ), 1 ) );
 	}
 }

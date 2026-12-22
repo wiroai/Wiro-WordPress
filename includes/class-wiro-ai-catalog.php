@@ -153,8 +153,8 @@ class Wiro_AI_Catalog {
 		}
 
 		$key    = 'wiro_ai_models_' . $task;
-		$cached = get_transient( $key );
-		if ( is_array( $cached ) && isset( $cached['recommended'], $cached['all'] ) ) {
+		$cached = self::stored_list( get_transient( $key ) );
+		if ( null !== $cached ) {
 			return $cached;
 		}
 
@@ -183,9 +183,25 @@ class Wiro_AI_Catalog {
 			'complete'    => $complete,
 		);
 		if ( $complete ) {
-			set_transient( $key, $result, self::CACHE_TTL );
+			set_transient( $key, array_merge( $result, array( 'version' => WIRO_AI_VERSION ) ), self::CACHE_TTL );
 		}
 		return $result;
+	}
+
+	/**
+	 * A stored model list, or null when this version did not store it. The
+	 * list holds finished price texts, so an update must not show the texts of
+	 * the version before it.
+	 *
+	 * @param mixed $stored What the transient holds.
+	 * @return array{recommended: array, all: array, complete: bool}|null
+	 */
+	public static function stored_list( $stored ) {
+		if ( ! is_array( $stored ) || ! isset( $stored['recommended'], $stored['all'], $stored['version'] ) || WIRO_AI_VERSION !== $stored['version'] ) {
+			return null;
+		}
+		unset( $stored['version'] );
+		return $stored;
 	}
 
 	/**
@@ -375,7 +391,7 @@ class Wiro_AI_Catalog {
 					continue;
 				}
 				$title            = isset( $tool['title'] ) && is_string( $tool['title'] ) ? $tool['title'] : '';
-				$records[ $slug ] = self::entry( $slug, $title, Wiro_AI_Pricing::short_label( $tool ) );
+				$records[ $slug ] = self::entry( $slug, $title, Wiro_AI_Pricing::short_label( $tool, empty( $definition['input'] ) ? 0 : 1 ) );
 			}
 		}
 		return $records;
