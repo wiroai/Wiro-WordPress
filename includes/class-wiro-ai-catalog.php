@@ -12,14 +12,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Every task the plugin offers, with the Wiro AI catalog categories its models
  * come from. Model lists are read from Tool/List (or, for LLM tasks, from the
- * gateway's model list) and cached for twelve hours.
+ * gateway's model list) and kept for an hour.
  */
 class Wiro_AI_Catalog {
 
 	/**
-	 * Cache lifetime of model lists and model details, in seconds.
+	 * How long model lists and model details are kept, in seconds. They hold
+	 * prices and discounts, which change.
 	 */
-	const CACHE_TTL = 43200;
+	const CACHE_TTL = 3600;
 
 	/**
 	 * Models that are never listed: uncensored models, and NSFW models that
@@ -39,6 +40,7 @@ class Wiro_AI_Catalog {
 				'source'      => 'run',
 				'categories'  => array( 'text-to-image' ),
 				'output'      => 'image',
+				'skip'        => '/text-to-image-sana$/i',
 				'recommended' => array(
 					'google/nano-banana-2-1',
 					'openai/gpt-image-2-6-sunburst',
@@ -56,7 +58,7 @@ class Wiro_AI_Catalog {
 				'categories'  => array( 'image-editing' ),
 				'input'       => 'image',
 				'output'      => 'image',
-				'skip'        => '/try-on|store-image|shopify|product-ad/i',
+				'skip'        => '/try-on|store-image|shopify|product-ad|smart-resize|with-\d-image|filters$/i',
 				'recommended' => array(
 					'google/nano-banana-2-1',
 					'openai/gpt-image-2-6-sunburst',
@@ -74,6 +76,7 @@ class Wiro_AI_Catalog {
 				'input'       => 'image',
 				'output'      => 'image',
 				'skip'        => '/video/i',
+				'skip_cats'   => array( 'video-to-video' ),
 				'recommended' => array( 'xinntao/real-esrgan', 'wiro/image-restoration', 'kandinskylab/kandinsky-imagesr-2-0' ),
 			),
 			'background' => array(
@@ -82,6 +85,7 @@ class Wiro_AI_Catalog {
 				'categories'  => array( 'background-removal' ),
 				'input'       => 'image',
 				'output'      => 'image',
+				'skip_cats'   => array( 'video-to-video' ),
 				'recommended' => array( 'wiro/remove-background', 'briaai/rmbg-2-0', 'ideogram/remove-background', 'zhengpeng7/birefnet' ),
 			),
 			'narration'  => array(
@@ -152,10 +156,10 @@ class Wiro_AI_Catalog {
 			);
 		}
 
-		$key    = 'wiro_ai_models_' . $task;
-		$cached = self::stored_list( get_transient( $key ) );
-		if ( null !== $cached ) {
-			return $cached;
+		$key  = 'wiro_ai_models_' . $task;
+		$kept = self::kept( $key );
+		if ( null !== $kept ) {
+			return $kept;
 		}
 
 		$records  = array();
@@ -183,25 +187,43 @@ class Wiro_AI_Catalog {
 			'complete'    => $complete,
 		);
 		if ( $complete ) {
-			set_transient( $key, array_merge( $result, array( 'version' => WIRO_AI_VERSION ) ), self::CACHE_TTL );
+			self::keep( $key, $result );
 		}
 		return $result;
 	}
 
 	/**
-	 * A stored model list, or null when this version did not store it. The
-	 * list holds finished price texts, so an update must not show the texts of
-	 * the version before it.
+	 * Keeps an answer of Wiro AI, marked with the plugin version and the
+	 * account it was read with.
 	 *
-	 * @param mixed $stored What the transient holds.
-	 * @return array{recommended: array, all: array, complete: bool}|null
+	 * @param string $key    Transient name.
+	 * @param array  $answer Answer to keep.
 	 */
-	public static function stored_list( $stored ) {
-		if ( ! is_array( $stored ) || ! isset( $stored['recommended'], $stored['all'], $stored['version'] ) || WIRO_AI_VERSION !== $stored['version'] ) {
+	public static function keep( $key, array $answer ) {
+		$answer['version'] = WIRO_AI_VERSION;
+		$answer['account'] = self::account();
+		set_transient( $key, $answer, self::CACHE_TTL );
+	}
+
+	/**
+	 * A kept answer, or null when there is none to use. Discounts and the
+	 * models on offer belong to an account, and a model list holds finished
+	 * price texts. So an answer read with another API key, or kept by another
+	 * version of the plugin, is read again.
+	 *
+	 * @param string $key Transient name.
+	 * @return array|null
+	 */
+	public static function kept( $key ) {
+		$answer = get_transient( $key );
+		if ( ! is_array( $answer ) || ! isset( $answer['version'], $answer['account'] ) ) {
 			return null;
 		}
-		unset( $stored['version'] );
-		return $stored;
+		if ( WIRO_AI_VERSION !== $answer['version'] || self::account() !== $answer['account'] ) {
+			return null;
+		}
+		unset( $answer['version'], $answer['account'] );
+		return $answer;
 	}
 
 	/**
@@ -230,16 +252,16 @@ class Wiro_AI_Catalog {
 	}
 
 	/**
-	 * A catalog model's parameters and prices, cached for twelve hours.
+	 * A catalog model's parameters and prices, kept for an hour.
 	 *
 	 * @param string $slug Model slug.
 	 * @return array|WP_Error items, dynamicprice, approximatelycost, discount, title.
 	 */
 	public static function detail( $slug ) {
-		$key    = 'wiro_ai_model_' . md5( $slug );
-		$cached = get_transient( $key );
-		if ( is_array( $cached ) && isset( $cached['items'] ) ) {
-			return $cached;
+		$key  = 'wiro_ai_model_' . md5( $slug );
+		$kept = self::kept( $key );
+		if ( null !== $kept ) {
+			return $kept;
 		}
 		$tool = Wiro_AI_Client::from_settings()->tool_detail( $slug );
 		if ( is_wp_error( $tool ) ) {
@@ -252,7 +274,7 @@ class Wiro_AI_Catalog {
 			'discount'          => isset( $tool['discount'] ) && is_numeric( $tool['discount'] ) ? (float) $tool['discount'] : 0.0,
 			'title'             => isset( $tool['title'] ) && is_string( $tool['title'] ) ? $tool['title'] : '',
 		);
-		set_transient( $key, $detail, self::CACHE_TTL );
+		self::keep( $key, $detail );
 		return $detail;
 	}
 
@@ -296,7 +318,7 @@ class Wiro_AI_Catalog {
 	 * @param string $task    Task key.
 	 * @param string $slug    Model slug.
 	 * @param array  $values  Common values: ratio, voice, scale.
-	 * @param array  $context chars: characters of the prompt or text; images: number of images sent to an LLM.
+	 * @param array  $context chars: characters of the prompt or text; images: number of images sent to an LLM; attachment_id: the image a model works on.
 	 * @return array|WP_Error Quote with amount, approximate, label and note.
 	 */
 	public static function quote( $task, $slug, array $values, array $context = array() ) {
@@ -328,25 +350,27 @@ class Wiro_AI_Catalog {
 			$values['prompt'] = str_repeat( 'a', max( 1, $chars ) );
 		}
 		$params = Wiro_AI_Models::build_run_params( $detail['items'], $values, self::presets( $task, $slug ) );
+		$params = Wiro_AI_Models::with_defaults( $detail['items'], $params );
 		$pixels = isset( $params['width'], $params['height'] ) ? (int) $params['width'] * (int) $params['height'] : 0;
 		return Wiro_AI_Pricing::quote(
 			$detail,
 			$params,
 			array(
-				'chars'  => $chars,
-				'pixels' => $pixels,
+				'chars'        => $chars,
+				'pixels'       => $pixels,
+				'image_pixels' => empty( $context['attachment_id'] ) ? 0 : Wiro_AI_Media::pixels( $context['attachment_id'] ),
 			)
 		);
 	}
 
 	/**
-	 * Drops the cached model lists, for example after the key changes.
+	 * Stands for the account in use: a salted hash of the API key and secret,
+	 * so neither is stored a second time.
+	 *
+	 * @return string
 	 */
-	public static function flush() {
-		foreach ( array_keys( self::tasks() ) as $task ) {
-			delete_transient( 'wiro_ai_models_' . $task );
-		}
-		delete_transient( 'wiro_ai_gateway_models' );
+	private static function account() {
+		return wp_hash( Wiro_AI_Settings::api_key() . ':' . Wiro_AI_Settings::api_secret() );
 	}
 
 	/**
@@ -432,14 +456,14 @@ class Wiro_AI_Catalog {
 	}
 
 	/**
-	 * The gateway's model list, reduced and cached.
+	 * The gateway's model list, reduced and kept.
 	 *
 	 * @return array|WP_Error Models keyed by ID.
 	 */
 	private static function gateway_records() {
-		$cached = get_transient( 'wiro_ai_gateway_models' );
-		if ( is_array( $cached ) && ( ! $cached || isset( current( $cached )['supports'] ) ) ) {
-			return $cached;
+		$kept = self::kept( 'wiro_ai_gateway_models' );
+		if ( null !== $kept ) {
+			return $kept['models'];
 		}
 		$list = Wiro_AI_Client::from_settings()->gateway_models();
 		if ( is_wp_error( $list ) ) {
@@ -461,7 +485,7 @@ class Wiro_AI_Catalog {
 				'supports' => isset( $model['supported_parameters'] ) && is_array( $model['supported_parameters'] ) ? array_values( array_filter( $model['supported_parameters'], 'is_string' ) ) : array(),
 			);
 		}
-		set_transient( 'wiro_ai_gateway_models', $models, self::CACHE_TTL );
+		self::keep( 'wiro_ai_gateway_models', array( 'models' => $models ) );
 		return $models;
 	}
 

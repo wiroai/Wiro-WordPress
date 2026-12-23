@@ -100,7 +100,7 @@ Every task has its own model menu. The recommended models come first; the rest o
 | Alt text | LLM gateway, models that read images | `google/gemini-3-5-flash-lite` (default), `openai/gpt-6-luna`, `google/gemini-3-flash`, `openai/gpt-6-1-terra` |
 | Titles, excerpt and SEO | LLM gateway | `google/gemini-3-5-flash-lite` (default), `openai/gpt-6-1-terra`, `google/gemini-3-flash`, `claude/sonnet-5` |
 
-Each model's own settings come from [Tool/Detail](https://wiro.ai/docs/models): required settings the plugin does not set, such as a resolution, get the model's default, and the common values go to the fields the model has for them (its ratio menu or width and height, its voice menu, its upscale factor, its image field). Model lists and details are cached for 12 hours.
+Each model's own settings come from [Tool/Detail](https://wiro.ai/docs/models): required settings the plugin does not set, such as a resolution, get the model's default, and the common values go to the fields the model has for them (its ratio menu or width and height, its voice menu, its upscale factor, its image field). Model lists and details are kept for an hour, and another API key reads its own.
 
 ## How it works
 
@@ -116,7 +116,7 @@ Every request is a job, stored as a private `wiro_ai_job` post with its user, ta
 
 The Wiro AI task token stays on the server; a job can only be read by the user who started it or by an administrator. Starting a job needs the access level from the settings plus edit rights on the post or image. Requests use the [`x-api-key` header](https://wiro.ai/docs/authentication) (plus `x-nonce` and `x-signature` for signature-based projects), and the gateway gets the key as a Bearer token.
 
-Prices follow the way Wiro AI bills a run: the first price row whose values match the request's settings, then the row's method (per run, per output file plus what each input image adds to it, per prompt character, per started 1024 x 1024 block of the output, per second of input audio or video, per input and output token, or by run time). LLM prices are estimated from the gateway's token prices.
+Prices follow the way Wiro AI bills a run: the first price row whose values match the request's settings, then the row's method (per run, per output file plus what each input image adds to it, per prompt character, per started 1024 x 1024 block of the output and, on some models, of each input image, per second of input audio or video, per input and output token, or by run time). A setting the request leaves out counts with the model's default, as Wiro AI fills it in. The model's discount comes off every price. LLM prices are estimated from the gateway's token prices. A finished job records what the wallet paid (`chargedcost` in `Task/Detail`), not the list price.
 
 ## Hooks
 

@@ -167,6 +167,43 @@ final class ModelsTest extends TestCase {
 	}
 
 	/**
+	 * A model that needs a negative prompt gets its own; an optional one is left out.
+	 */
+	public function test_build_params_fills_a_required_negative_prompt() {
+		$required = array( self::item( 'prompt', 'textarea', true, 'Sample' ), self::item( 'negativePrompt', 'textarea', true, 'blurry' ) );
+		$this->assertSame( 'blurry', Wiro_AI_Models::build_params( $required, 'A red fox', '1:1' )['negativePrompt'] );
+		$optional = array( self::item( 'prompt', 'textarea', true, 'Sample' ), self::item( 'negativePrompt', 'textarea', false, 'blurry' ) );
+		$this->assertArrayNotHasKey( 'negativePrompt', Wiro_AI_Models::build_params( $optional, 'A red fox', '1:1' ) );
+	}
+
+	/**
+	 * Wiro AI uses the default of every setting a run leaves out, except the
+	 * prompt and the input fields.
+	 */
+	public function test_with_defaults() {
+		$items = array(
+			self::item( 'inputImage', 'combinefileinput', false, 'https://cdn.wiro.ai/sample.png' ),
+			self::item( 'inputText', 'textarea', false, 'Sample text' ),
+			self::item( 'mask', 'fileinput', false, 'sample.png' ),
+			self::item( 'prompt', 'textarea', false, 'Sample prompt' ),
+			self::item( 'resolution', 'select', false, '1K', array( '1K', '2K' ) ),
+			self::item( 'samples', 'number', false, '1' ),
+			self::item( 'thinking', 'checkbox', false, '' ),
+			self::item( 'search', 'checkbox', false, '--search' ),
+		);
+		$this->assertSame(
+			array(
+				'samples'    => 3,
+				'resolution' => '1K',
+				'thinking'   => 'false',
+				'search'     => 'true',
+			),
+			Wiro_AI_Models::with_defaults( $items, array( 'samples' => 3 ) )
+		);
+		$this->assertSame( array( 'samples' => 3 ), Wiro_AI_Models::with_defaults( array(), array( 'samples' => 3 ) ) );
+	}
+
+	/**
 	 * A supported ratio goes straight to the ratio menu.
 	 */
 	public function test_build_params_uses_the_ratio_menu() {

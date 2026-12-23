@@ -7,10 +7,12 @@
  * match the run's settings (or, when rows count files, the valid row with the
  * highest count), then the row's priceMethod: per-run, per-output-file (plus
  * what each input image adds to every output file), per-input-character,
- * per-output-megapixel (started 1024 x 1024 blocks of the output), and so on.
+ * per-output-megapixel (started 1024 x 1024 blocks of the output, plus those
+ * of each input image where the row prices them), and so on.
  * A price is followed by Wiro AI's own words for its method ("per second of
  * input audio"), never by the method's id. A model without price rows is
- * billed for its run time.
+ * billed for its run time. The model's discount comes off every price; at 100%
+ * a run is free.
  *
  * @package WiroAI
  */
@@ -28,6 +30,11 @@ final class Wiro_AI_Pricing {
 	 * Pixels in one billing block of per-output-megapixel models.
 	 */
 	const PIXEL_BLOCK = 1048576;
+
+	/**
+	 * Most blocks one input image counts for.
+	 */
+	const IMAGE_BLOCKS = 4;
 
 	/**
 	 * Price rows from a Tool/List or Tool/Detail record.
@@ -88,7 +95,7 @@ final class Wiro_AI_Pricing {
 		$best       = null;
 		$best_score = -1;
 		foreach ( $rows as $row ) {
-			$score = 0;
+			$score = self::files_of( $row );
 			$valid = true;
 			foreach ( $row['inputs'] as $key => $expected ) {
 				$quantity = self::quantity( $expected );
@@ -97,7 +104,6 @@ final class Wiro_AI_Pricing {
 					$valid = false;
 					break;
 				}
-				$score += (int) $quantity;
 			}
 			if ( $valid && $score > $best_score ) {
 				$best       = $row;
@@ -113,26 +119,52 @@ final class Wiro_AI_Pricing {
 	 * @param array $model   Model record with "dynamicprice", and optionally
 	 *                       "approximatelycost" and "discount" (percent).
 	 * @param array $params  Run parameters.
-	 * @param array $context Optional "chars" (prompt characters) and "pixels"
-	 *                       (output width times height).
+	 * @param array $context Optional "chars" (prompt characters), "pixels"
+	 *                       (output width times height) and "image_pixels"
+	 *                       (the same of the input image).
 	 * @return array{amount: float|null, approximate: bool, label: string, note: string}
 	 */
 	public static function quote( array $model, array $params, array $context = array() ) {
-		$rows     = self::rows( isset( $model['dynamicprice'] ) ? $model['dynamicprice'] : null );
-		$discount = isset( $model['discount'] ) && is_numeric( $model['discount'] ) ? (float) $model['discount'] : 0.0;
-		$scale    = $discount > 0 && $discount < 100 ? 1 - $discount / 100 : 1.0;
-
-		if ( ! $rows ) {
-			$quote = self::run_time_quote( $model, $scale );
-		} else {
-			$row   = self::matching_row( $rows, $params );
-			$quote = null === $row ? self::run_time_quote( $model, $scale ) : self::row_quote( $row, $params, $context, $scale );
+		$discount = self::discount_of( $model );
+		$off      = sprintf( self::t( 'discount' ), self::number( $discount ) );
+		if ( $discount >= 100 ) {
+			return self::result( 0.0, false, self::t( 'free' ), $off );
 		}
 
-		if ( $scale < 1 && null !== $quote['amount'] && $quote['amount'] > 0 ) {
-			$quote['note'] = trim( sprintf( self::t( 'discount' ), self::number( $discount ) ) . ' ' . $quote['note'] );
+		$scale = 1 - $discount / 100;
+		$row   = self::matching_row( self::rows( isset( $model['dynamicprice'] ) ? $model['dynamicprice'] : null ), $params );
+		$quote = null === $row ? self::run_time_quote( $model, $scale ) : self::row_quote( $row, $params, $context, $scale );
+
+		if ( $discount > 0 && ( null === $quote['amount'] || $quote['amount'] > 0 ) ) {
+			$quote['note'] = trim( $off . ' ' . $quote['note'] );
 		}
 		return $quote;
+	}
+
+	/**
+	 * What Wiro AI charged for a finished task.
+	 *
+	 * The charge is booked a moment after the task ends, and "chargedcost" is
+	 * null until then. "totalcost" is the list price, before the discount.
+	 *
+	 * @param array $task Finished task from Task/Detail.
+	 * @return float|null US dollars, or null while the charge is not booked.
+	 */
+	public static function charge( array $task ) {
+		if ( array_key_exists( 'chargedcost', $task ) && null === $task['chargedcost'] ) {
+			return null;
+		}
+		return isset( $task['chargedcost'] ) && is_numeric( $task['chargedcost'] ) ? (float) $task['chargedcost'] : self::list_cost( $task );
+	}
+
+	/**
+	 * The list price of a finished task, before the discount.
+	 *
+	 * @param array $task Finished task from Task/Detail.
+	 * @return float US dollars.
+	 */
+	public static function list_cost( array $task ) {
+		return isset( $task['totalcost'] ) && is_numeric( $task['totalcost'] ) ? (float) $task['totalcost'] : 0.0;
 	}
 
 	/**
@@ -164,27 +196,50 @@ final class Wiro_AI_Pricing {
 	}
 
 	/**
-	 * Short price for a model list, such as "$0.034" or "about $0.022".
+	 * Short price for a model list, such as "$0.034", "about $0.022" or, with
+	 * a discount, "$0.017 (50% off)".
 	 *
 	 * @param array $model  Tool/List record.
 	 * @param int   $images Input images every request of the list's task sends.
 	 * @return string Empty when nothing useful is known.
 	 */
 	public static function short_label( array $model, $images = 0 ) {
-		$rows = self::rows( isset( $model['dynamicprice'] ) ? $model['dynamicprice'] : null );
+		$discount = self::discount_of( $model );
+		$free     = self::t( 'free' );
+		$price    = $discount < 100 ? self::list_price( $model, $images, 1 - $discount / 100 ) : $free;
+		if ( $discount <= 0 || '' === $price || ( $discount < 100 && $free === $price ) ) {
+			return $price;
+		}
+		return sprintf( self::t( 'price_off' ), $price, self::number( $discount ) );
+	}
+
+	/**
+	 * Price of a model list entry, without the word about its discount.
+	 *
+	 * @param array $model  Tool/List record.
+	 * @param int   $images Input images every request of the list's task sends.
+	 * @param float $scale  Discount factor.
+	 * @return string Empty when nothing useful is known.
+	 */
+	private static function list_price( array $model, $images, $scale ) {
+		$rows = self::rows_for( self::rows( isset( $model['dynamicprice'] ) ? $model['dynamicprice'] : null ), $images );
 		if ( ! $rows ) {
-			$estimate = isset( $model['approximatelycost'] ) && is_numeric( $model['approximatelycost'] ) ? (float) $model['approximatelycost'] : 0.0;
+			$estimate = isset( $model['approximatelycost'] ) && is_numeric( $model['approximatelycost'] ) ? (float) $model['approximatelycost'] * $scale : 0.0;
 			return $estimate > 0 ? sprintf( self::t( 'about' ), self::format_usd( $estimate ) ) : '';
 		}
 		$prices = array();
+		$method = (string) $rows[0]['priceMethod'];
+		$open   = false;
 		foreach ( $rows as $row ) {
+			$added = $images * self::image_price( $row );
+			// The sizes that count are not known in a list: neither the input image's, nor the output's of a task that sends one.
+			$open = $open || ( 'per-output-megapixel' === $method && ( $added > 0 || ( $images > 0 && self::block_price( $row ) > 0 ) ) );
 			if ( isset( $row['price'] ) && is_numeric( $row['price'] ) ) {
-				$prices[] = (float) $row['price'] + $images * self::image_price( $row );
+				$prices[] = ( (float) $row['price'] + $added ) * $scale;
 			}
 		}
-		$method = (string) $rows[0]['priceMethod'];
-		$low    = $prices ? min( $prices ) : 0.0;
-		$high   = $prices ? max( $prices ) : 0.0;
+		$low  = $prices ? min( $prices ) : 0.0;
+		$high = $prices ? max( $prices ) : 0.0;
 		switch ( $method ) {
 			case 'per-run':
 			case 'per-output-file':
@@ -192,7 +247,7 @@ final class Wiro_AI_Pricing {
 				if ( $low <= 0 && $high <= 0 ) {
 					return self::t( 'free' );
 				}
-				return $low < $high ? sprintf( self::t( 'from' ), self::format_usd( $low ) ) : self::format_usd( $low );
+				return $low < $high || $open ? sprintf( self::t( 'from' ), self::format_usd( $low ) ) : self::format_usd( $low );
 			case 'per-input-character':
 				return sprintf( self::t( 'per_1k_chars' ), self::format_usd( $low * 1000 ) );
 			case 'per-run-second':
@@ -259,6 +314,7 @@ final class Wiro_AI_Pricing {
 			'run_time_note'           => 'Billed by run time; past runs averaged this.',
 			'token_rates'             => '%1$s per 1M input tokens, %2$s per 1M output tokens.',
 			'discount'                => '%s%% off.',
+			'price_off'               => '%1$s (%2$s%% off)',
 			'per_1k_chars'            => '%s per 1K prompt characters',
 		);
 		if ( ! function_exists( '__' ) ) {
@@ -321,6 +377,9 @@ final class Wiro_AI_Pricing {
 			case 'discount':
 				/* translators: %s: discount percent, such as 50. */
 				return __( '%s%% off.', 'wiro-ai' );
+			case 'price_off':
+				/* translators: 1: price such as $0.03, 2: discount percent, such as 50. */
+				return __( '%1$s (%2$s%% off)', 'wiro-ai' );
 			case 'per_1k_chars':
 				/* translators: %s: price such as $0.04. */
 				return __( '%s per 1K prompt characters', 'wiro-ai' );
@@ -365,12 +424,14 @@ final class Wiro_AI_Pricing {
 				return self::result( $price * $chars, false, self::format_usd( $price * $chars ), trim( sprintf( self::t( 'chars_at' ), number_format( $chars ), self::format_usd( $price ) ) . ' ' . $note ) );
 			case 'per-output-megapixel':
 				$pixels = isset( $context['pixels'] ) ? max( 0, (int) $context['pixels'] ) : 0;
-				$extra  = ( isset( $row['priceExtra'] ) && is_numeric( $row['priceExtra'] ) ? (float) $row['priceExtra'] : 0.0 ) * $scale;
-				if ( 0 === $pixels ) {
-					return self::result( $price, true, sprintf( self::t( 'from' ), self::format_usd( $price ) ), $note );
+				$extra  = self::block_price( $row ) * $scale;
+				$added  = self::image_count( $params ) * self::image_price( $row ) * $scale;
+				$size   = isset( $context['image_pixels'] ) ? max( 0, (int) $context['image_pixels'] ) : 0;
+				$amount = $price + ( self::blocks( $pixels ) - 1 ) * $extra + min( self::IMAGE_BLOCKS, self::blocks( $size ) ) * $added;
+				if ( 0 === $pixels || ( $added > 0 && 0 === $size ) ) {
+					// A size that is not known counts as one block: the least the run costs.
+					return self::result( $amount, true, sprintf( self::t( 'from' ), self::format_usd( $amount ) ), '' !== $note ? $note : self::t( 'task_note' ) );
 				}
-				$blocks = max( 1, (int) ceil( $pixels / self::PIXEL_BLOCK ) );
-				$amount = $price + ( $blocks - 1 ) * $extra;
 				return self::result( $amount, false, self::format_usd( $amount ), $note );
 			case 'per-input-audio-second':
 				return self::result( null, true, sprintf( self::t( 'per_input_audio_second' ), self::format_usd( $price ) ), $note );
@@ -425,6 +486,17 @@ final class Wiro_AI_Pricing {
 	}
 
 	/**
+	 * A model's discount.
+	 *
+	 * @param array $model Model record.
+	 * @return float Percent, from 0 to 100.
+	 */
+	private static function discount_of( array $model ) {
+		$percent = isset( $model['discount'] ) && is_numeric( $model['discount'] ) ? (float) $model['discount'] : 0.0;
+		return max( 0.0, min( 100.0, $percent ) );
+	}
+
+	/**
 	 * Number of outputs a run asks for.
 	 *
 	 * @param array $params Run parameters.
@@ -463,17 +535,67 @@ final class Wiro_AI_Pricing {
 	}
 
 	/**
-	 * What each input image adds to every output file of a price row.
-	 * Per-output-megapixel rows use priceInput in their own way.
+	 * What an input image adds to a price row: to every output file
+	 * (per-output-file), or for each of its own blocks (per-output-megapixel,
+	 * on a row for runs with input images).
 	 *
 	 * @param array $row Price row.
 	 * @return float
 	 */
 	private static function image_price( array $row ) {
-		if ( 'per-output-file' !== $row['priceMethod'] || ! isset( $row['priceInput'] ) || ! is_numeric( $row['priceInput'] ) ) {
-			return 0.0;
+		$counted = 'per-output-file' === $row['priceMethod'] || ( 'per-output-megapixel' === $row['priceMethod'] && self::files_of( $row ) > 0 );
+		return $counted && isset( $row['priceInput'] ) && is_numeric( $row['priceInput'] ) ? max( 0.0, (float) $row['priceInput'] ) : 0.0;
+	}
+
+	/**
+	 * What each started block of the output after the first one adds to a
+	 * per-output-megapixel row.
+	 *
+	 * @param array $row Price row.
+	 * @return float
+	 */
+	private static function block_price( array $row ) {
+		return isset( $row['priceExtra'] ) && is_numeric( $row['priceExtra'] ) ? max( 0.0, (float) $row['priceExtra'] ) : 0.0;
+	}
+
+	/**
+	 * Started blocks of an image, at least one.
+	 *
+	 * @param int $pixels Width times height.
+	 * @return int
+	 */
+	private static function blocks( $pixels ) {
+		return max( 1, (int) ceil( $pixels / self::PIXEL_BLOCK ) );
+	}
+
+	/**
+	 * How many files a price row asks for: the sum of its "QUANTITY:n" values.
+	 *
+	 * @param array $row Price row.
+	 * @return int
+	 */
+	private static function files_of( array $row ) {
+		return (int) array_sum( array_map( array( __CLASS__, 'quantity' ), $row['inputs'] ) );
+	}
+
+	/**
+	 * The rows that can price a run with a number of input images. Rows that
+	 * ask for as many as it sends go before the rows that ask for fewer, as in
+	 * matching_row().
+	 *
+	 * @param array[] $rows   Price rows.
+	 * @param int     $images Input images of the run.
+	 * @return array[] Every row when none fits.
+	 */
+	private static function rows_for( array $rows, $images ) {
+		$fit = array();
+		foreach ( $rows as $row ) {
+			$files = self::files_of( $row );
+			if ( $files <= $images ) {
+				$fit[ $files ][] = $row;
+			}
 		}
-		return max( 0.0, (float) $row['priceInput'] );
+		return $fit ? $fit[ max( array_keys( $fit ) ) ] : $rows;
 	}
 
 	/**

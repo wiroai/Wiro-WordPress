@@ -28,6 +28,11 @@ class Wiro_AI_Runner {
 	const MAX_TEXT = 6000;
 
 	/**
+	 * Longest wait for the charge of a finished task, in seconds.
+	 */
+	const CHARGE_WAIT = 15;
+
+	/**
 	 * Starts a job.
 	 *
 	 * @param array $input Validated request values: task, model, post_id,
@@ -107,6 +112,18 @@ class Wiro_AI_Runner {
 			return self::fail( $job, '' !== $reason ? $message . ' ' . $reason : $message );
 		}
 
+		$cost = Wiro_AI_Pricing::charge( $detail );
+		if ( null === $cost ) {
+			if ( empty( $job['ended'] ) ) {
+				$job['ended'] = time();
+				Wiro_AI_Jobs::update( $job['id'], array( 'ended' => $job['ended'] ) );
+			}
+			if ( time() - (int) $job['ended'] < self::CHARGE_WAIT ) {
+				return self::running_response( $job, 'finishing' );
+			}
+			$cost = Wiro_AI_Pricing::list_cost( $detail );
+		}
+
 		$definition = Wiro_AI_Catalog::task( $job['task'] );
 		$kind       = null !== $definition && isset( $definition['output'] ) ? $definition['output'] : 'image';
 		$output     = Wiro_AI_Models::pick_output( isset( $detail['outputs'] ) ? $detail['outputs'] : array(), $kind );
@@ -115,15 +132,13 @@ class Wiro_AI_Runner {
 				$job,
 				'audio' === $kind
 					? __( 'The model finished without an audio file. Pick a text-to-speech model and try again.', 'wiro-ai' )
-					: __( 'The model finished without an image. Pick an image model and try again.', 'wiro-ai' )
+					: __( 'The model finished without an image. Pick an image model and try again.', 'wiro-ai' ),
+				$cost
 			);
 		}
 
 		Wiro_AI_Jobs::update( $job['id'], array( 'saving' => time() ) );
-		$cost   = isset( $detail['totalcost'] ) && is_numeric( $detail['totalcost'] ) ? (float) $detail['totalcost'] : 0.0;
-		$import = self::import_details( $job, $kind, $cost );
-
-		$attachment_id = Wiro_AI_Media::import( $output['url'], $output['type'], $import );
+		$attachment_id = Wiro_AI_Media::import( $output['url'], $output['type'], self::import_details( $job, $kind, $cost ) );
 		if ( is_wp_error( $attachment_id ) ) {
 			return self::fail( $job, $attachment_id->get_error_message(), $cost );
 		}

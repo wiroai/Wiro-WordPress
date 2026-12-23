@@ -37,7 +37,6 @@ class Wiro_AI_Settings {
 	public function init() {
 		add_action( 'admin_init', array( $this, 'register' ) );
 		add_action( 'admin_post_wiro_ai_check_connection', array( $this, 'handle_check_connection' ) );
-		add_action( 'update_option_' . self::OPTION, array( $this, 'after_update' ), 10, 2 );
 		add_filter( 'plugin_action_links_' . plugin_basename( WIRO_AI_FILE ), array( $this, 'action_links' ) );
 	}
 
@@ -154,20 +153,6 @@ class Wiro_AI_Settings {
 	public function action_links( $links ) {
 		array_unshift( $links, '<a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Settings', 'wiro-ai' ) . '</a>' );
 		return $links;
-	}
-
-	/**
-	 * Drops cached model lists when the key changes.
-	 *
-	 * @param mixed $old_value Previous settings.
-	 * @param mixed $value     New settings.
-	 */
-	public function after_update( $old_value, $value ) {
-		$old_key = is_array( $old_value ) && isset( $old_value['api_key'] ) ? $old_value['api_key'] : '';
-		$new_key = is_array( $value ) && isset( $value['api_key'] ) ? $value['api_key'] : '';
-		if ( $old_key !== $new_key ) {
-			Wiro_AI_Catalog::flush();
-		}
 	}
 
 	/**

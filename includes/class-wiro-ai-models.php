@@ -210,9 +210,10 @@ final class Wiro_AI_Models {
 	 * Builds the Run parameters of any task from common values.
 	 *
 	 * Wiro AI rejects a run that leaves out a required setting, so required
-	 * menus, numbers and checkboxes get the model's default value. Text, JSON
-	 * and file fields are never filled in, because their defaults are samples.
-	 * The common values then go to the fields the model has for them:
+	 * menus, numbers, checkboxes and negative prompts get the model's default
+	 * value. Other text, JSON and file fields are never filled in, because
+	 * their defaults are samples. The common values then go to the fields the
+	 * model has for them:
 	 *
 	 * - prompt: the prompt field (or the first required text area);
 	 * - ratio: the ratio menu (closest option), or width and height;
@@ -241,7 +242,7 @@ final class Wiro_AI_Models {
 					}
 					$params[ $item['id'] ] = $number;
 				}
-			} elseif ( in_array( $item['type'], array( 'select', 'multiselect', 'checkbox' ), true ) ) {
+			} elseif ( in_array( $item['type'], array( 'select', 'multiselect', 'checkbox' ), true ) || 'negativePrompt' === $item['id'] ) {
 				$params[ $item['id'] ] = $item['default'];
 			}
 		}
@@ -325,6 +326,31 @@ final class Wiro_AI_Models {
 		$prompt = isset( $values['prompt'] ) ? (string) $values['prompt'] : '';
 		if ( '' !== $prompt || ! $items ) {
 			$params[ self::prompt_id( $items ) ] = $prompt;
+		}
+		return $params;
+	}
+
+	/**
+	 * The settings Wiro AI prices a run with: the ones sent, and the model's
+	 * default for each one left out. The prompt and input fields have none.
+	 *
+	 * @param array $items  Parameter fields from parameter_items().
+	 * @param array $params Run parameters, as sent.
+	 * @return array<string, mixed>
+	 */
+	public static function with_defaults( array $items, array $params ) {
+		foreach ( $items as $item ) {
+			if ( array_key_exists( $item['id'], $params ) || 'prompt' === $item['id'] || false !== strpos( $item['id'], 'input' ) ) {
+				continue;
+			}
+			if ( in_array( $item['type'], array( 'fileinput', 'combinefileinput', 'multifileinput' ), true ) ) {
+				continue;
+			}
+			$value = $item['default'];
+			if ( 'checkbox' === $item['type'] ) {
+				$value = in_array( strtolower( trim( $value ) ), array( '', '0', 'false', 'no', 'off' ), true ) ? 'false' : 'true';
+			}
+			$params[ $item['id'] ] = $value;
 		}
 		return $params;
 	}
