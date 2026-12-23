@@ -4,7 +4,7 @@ Tags: ai, featured image, alt text, image generator, text to speech
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.4
+Stable tag: 1.1.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -85,7 +85,7 @@ Every task lists the models of its category in the Wiro AI catalog: text to imag
 
 = How is the price worked out? =
 
-From the model's own price list and the settings of your request, the way Wiro AI bills it: per image, per character of narration, per megapixel, or per token for LLMs. Models billed by run time show an estimate. Wiro AI > Usage shows what each request actually cost.
+From the model's own price list and the settings of your request, the way Wiro AI bills it: per image, per character of narration, per megapixel, or per token for LLMs. Some models also charge for each input image on every output file, and the price line counts it. Models billed by run time show an estimate. Wiro AI > Usage shows what each request actually cost.
 
 = Who can use Wiro AI on my site? =
 
@@ -149,6 +149,11 @@ Wiro AI privacy policy: https://wiro.ai/agreement/privacy-policy
 
 == Changelog ==
 
+= 1.1.5 =
+* Some models charge for each input image on every output file. The price line of an edit now counts it and says how much of the price it is.
+* In the model menus for edits, upscaling and background removal, the price of those models includes the image you send.
+* The model menus load their prices again right after an update of the plugin.
+
 = 1.1.4 =
 * A default edit model of FLUX.1 Fill Dev moves to FireRed Image Edit 1.1 on December 14, 2026, not to MOSS AnyPaint. Edits send a picture and a prompt with no mask, and without a mask MOSS AnyPaint adds room around the picture instead of changing it in place.
 
@@ -180,6 +185,9 @@ Wiro AI privacy policy: https://wiro.ai/agreement/privacy-policy
 * First release: featured image panel, Wiro AI Image block, settings page with a connection check.
 
 == Upgrade Notice ==
+
+= 1.1.5 =
+On models that charge for each input image on every output file, edits show the full price before you run them.
 
 = 1.1.4 =
 Sites that picked FLUX.1 Fill Dev for edits move to FireRed Image Edit 1.1 when Wiro AI retires it on December 14, 2026, so edits still change the picture in place.
