@@ -6,6 +6,8 @@
 	<exclude-pattern>/build/*</exclude-pattern>
 	<exclude-pattern>/node_modules/*</exclude-pattern>
 	<exclude-pattern>/vendor/*</exclude-pattern>
+	<!-- Functions and classes named as WordPress and the plugin name them. -->
+	<exclude-pattern>/tests/stand-ins.php</exclude-pattern>
 
 	<arg name="extensions" value="php"/>
 	<arg name="colors"/>

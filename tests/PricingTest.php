@@ -13,6 +13,11 @@ use PHPUnit\Framework\TestCase;
 final class PricingTest extends TestCase {
 
 	/**
+	 * The prices of FLUX.2 Pro.
+	 */
+	const FLUX = '[{"inputs":{"inputImage":"QUANTITY:0"},"price":0.03,"priceExtra":0.015,"priceInput":0,"priceMethod":"per-output-megapixel"},{"inputs":{"inputImage":"QUANTITY:1"},"price":0.03,"priceExtra":0.015,"priceInput":0.015,"priceMethod":"per-output-megapixel"}]';
+
+	/**
 	 * Per-run prices pick the row whose values match the settings.
 	 */
 	public function test_per_run_matches_the_settings_row() {
@@ -176,6 +181,41 @@ final class PricingTest extends TestCase {
 	}
 
 	/**
+	 * FLUX.2 also counts the blocks of the input image, four at most. Until
+	 * its size is known, the price is the least the run costs.
+	 */
+	public function test_per_output_megapixel_counts_the_input_image() {
+		$model = array( 'dynamicprice' => self::FLUX );
+		$image = array( 'inputImage' => array( 'https://cdn1.wiro.ai/a.png' ) );
+		$cases = array(
+			array( 1024 * 1024, 1200 * 800, 0.045, false, '$0.045' ),
+			array( 1024 * 1024, 4000 * 3000, 0.09, false, '$0.09' ),
+			array( 2048 * 1024, 1600 * 1200, 0.075, false, '$0.075' ),
+			array( 1024 * 1024, 0, 0.045, true, 'from $0.045' ),
+			array( 0, 4000 * 3000, 0.09, true, 'from $0.09' ),
+		);
+		foreach ( $cases as list( $pixels, $size, $amount, $approximate, $label ) ) {
+			$context = array(
+				'pixels'       => $pixels,
+				'image_pixels' => $size,
+			);
+			$quote   = Wiro_AI_Pricing::quote( $model, $image, $context );
+			$this->assertEqualsWithDelta( $amount, $quote['amount'], 0.000001, $label );
+			$this->assertSame( array( $approximate, $label ), array( $quote['approximate'], $quote['label'] ) );
+			$this->assertSame( $approximate ? 'The exact charge shows when the task ends.' : '', $quote['note'] );
+		}
+		$half = Wiro_AI_Pricing::quote(
+			array_merge( $model, array( 'discount' => 50 ) ),
+			$image,
+			array(
+				'pixels'       => 1024 * 1024,
+				'image_pixels' => 4000 * 3000,
+			)
+		);
+		$this->assertSame( array( '$0.045', '50% off.' ), array( $half['label'], $half['note'] ) );
+	}
+
+	/**
 	 * Rows that count files pick the valid row with the highest count.
 	 */
 	public function test_quantity_rows() {
@@ -271,7 +311,80 @@ final class PricingTest extends TestCase {
 		);
 		$quote = Wiro_AI_Pricing::quote( $model, array() );
 		$this->assertEqualsWithDelta( 0.05, $quote['amount'], 0.000001 );
-		$this->assertStringStartsWith( '50% off.', $quote['note'] );
+		$this->assertSame( '$0.05', $quote['label'] );
+		$this->assertSame( '50% off.', $quote['note'] );
+
+		$quote = Wiro_AI_Pricing::quote( array_merge( $model, array( 'discount' => -5 ) ), array() );
+		$this->assertSame( '$0.10', $quote['label'] );
+		$this->assertSame( '', $quote['note'] );
+	}
+
+	/**
+	 * The discount is named beside a price per unit and beside a price that
+	 * is not known before the run, but not beside a model that is free.
+	 */
+	public function test_discount_without_an_amount() {
+		$rows = array(
+			array( '[{"inputs":{},"price":0.002,"priceMethod":"per-run-second"}]', '$0.001 per second of run time', '50% off.' ),
+			array( '[{"inputs":{},"price":0,"priceMethod":"reported-price","note":"Input: $1.00 per 1M tokens."}]', 'set when the run ends', '50% off. Input: $1.00 per 1M tokens.' ),
+			array( '', 'billed by run time', '50% off. The exact charge shows when the task ends.' ),
+			array( '[{"inputs":{},"price":0,"priceMethod":"per-run"}]', 'free', '' ),
+		);
+		foreach ( $rows as list( $prices, $label, $note ) ) {
+			$quote = Wiro_AI_Pricing::quote(
+				array(
+					'dynamicprice' => $prices,
+					'discount'     => '50',
+				),
+				array()
+			);
+			$this->assertSame( $label, $quote['label'] );
+			$this->assertSame( $note, $quote['note'] );
+		}
+	}
+
+	/**
+	 * At 100% off a run is free, however the model is priced.
+	 */
+	public function test_full_discount_is_free() {
+		$models = array(
+			array( 'dynamicprice' => '[{"inputs":{},"price":0.04,"priceInput":0.01,"priceMethod":"per-output-file"}]' ),
+			array( 'dynamicprice' => '[{"inputs":{},"price":0.002,"priceMethod":"per-run-second"}]' ),
+			array( 'dynamicprice' => '[{"inputs":{},"price":0,"priceMethod":"reported-price"}]' ),
+			array( 'approximatelycost' => 0.0024 ),
+			array(),
+		);
+		foreach ( $models as $model ) {
+			$model['discount'] = 100;
+			$this->assertSame(
+				array(
+					'amount'      => 0.0,
+					'approximate' => false,
+					'label'       => 'free',
+					'note'        => '100% off.',
+				),
+				Wiro_AI_Pricing::quote( $model, array( 'inputImage' => array( 'a.png' ) ) )
+			);
+			$this->assertSame( 'free (100% off)', Wiro_AI_Pricing::short_label( $model ) );
+		}
+	}
+
+	/**
+	 * A finished task cost what the wallet paid, not the list price. Until
+	 * Wiro AI books the charge, chargedcost is null.
+	 */
+	public function test_charge_of_a_finished_task() {
+		$cases = array(
+			array( '{"totalcost":"0.100000","chargedcost":"0.050000000000"}', 0.05 ),
+			array( '{"totalcost":"0.100000","chargedcost":"0"}', 0.0 ),
+			array( '{"totalcost":"0.100000","chargedcost":null}', null ),
+			array( '{"totalcost":"0.100000"}', 0.1 ),
+			array( '{"totalcost":null}', 0.0 ),
+		);
+		foreach ( $cases as list( $task, $charge ) ) {
+			$this->assertSame( $charge, Wiro_AI_Pricing::charge( json_decode( $task, true ) ), $task );
+		}
+		$this->assertSame( 0.1, Wiro_AI_Pricing::list_cost( array( 'totalcost' => '0.100000' ) ) );
 	}
 
 	/**
@@ -323,6 +436,38 @@ final class PricingTest extends TestCase {
 	}
 
 	/**
+	 * A list shows the price after the discount and names the discount.
+	 */
+	public function test_short_label_takes_the_discount_off() {
+		$cases = array(
+			array( '[{"inputs":{},"price":0.05,"priceMethod":"per-run"}]', 60, '$0.02 (60% off)' ),
+			array( '[{"inputs":{"q":"low"},"price":0.006,"priceMethod":"per-run"},{"inputs":{"q":"high"},"price":0.2,"priceMethod":"per-run"}]', '12.5', 'from $0.00525 (12.5% off)' ),
+			array( '[{"inputs":{},"price":0.00004,"priceMethod":"per-input-character"}]', 50, '$0.02 per 1K prompt characters (50% off)' ),
+			array( '[{"inputs":{},"price":0,"priceMethod":"reported-price"}]', 50, 'set when the run ends (50% off)' ),
+			array( '[{"inputs":{},"price":0,"priceMethod":"per-run"}]', 50, 'free' ),
+			array( '[{"inputs":{},"price":0.05,"priceMethod":"per-run"}]', 0, '$0.05' ),
+		);
+		foreach ( $cases as list( $prices, $discount, $label ) ) {
+			$model = array(
+				'dynamicprice' => $prices,
+				'discount'     => $discount,
+			);
+			$this->assertSame( $label, Wiro_AI_Pricing::short_label( $model ) );
+		}
+		$estimate = array(
+			'approximatelycost' => 0.0024,
+			'discount'          => 50,
+		);
+		$this->assertSame( 'about $0.0012 (50% off)', Wiro_AI_Pricing::short_label( $estimate ) );
+		$this->assertSame( '', Wiro_AI_Pricing::short_label( array( 'discount' => 50 ) ) );
+		$edit = array(
+			'dynamicprice' => '[{"inputs":{},"price":0.03,"priceInput":0.01,"priceMethod":"per-output-file"}]',
+			'discount'     => 50,
+		);
+		$this->assertSame( '$0.02 (50% off)', Wiro_AI_Pricing::short_label( $edit, 1 ) );
+	}
+
+	/**
 	 * Lists for a task that sends an image count it in the price.
 	 */
 	public function test_short_label_counts_the_image_of_a_task() {
@@ -330,6 +475,25 @@ final class PricingTest extends TestCase {
 		$this->assertSame( 'from $0.013', Wiro_AI_Pricing::short_label( $model ) );
 		$this->assertSame( 'from $0.023', Wiro_AI_Pricing::short_label( $model, 1 ) );
 		$this->assertSame( '$0.04', Wiro_AI_Pricing::short_label( array( 'dynamicprice' => '[{"inputs":{},"price":0.04,"priceMethod":"per-output-file"}]' ), 1 ) );
-		$this->assertSame( '$0.03', Wiro_AI_Pricing::short_label( array( 'dynamicprice' => '[{"inputs":{"inputImage":"QUANTITY:0"},"price":0.03,"priceExtra":0.015,"priceInput":0.015,"priceMethod":"per-output-megapixel"}]' ), 1 ) );
+		$this->assertSame( '$0.03', Wiro_AI_Pricing::short_label( array( 'dynamicprice' => self::FLUX ) ) );
+		$this->assertSame( 'from $0.045', Wiro_AI_Pricing::short_label( array( 'dynamicprice' => self::FLUX ), 1 ) );
+
+		// The size of the output is not known either, when the task sends an image and no size.
+		$output = array( 'dynamicprice' => '[{"inputs":{},"price":0.02,"priceExtra":0.02,"priceMethod":"per-output-megapixel"}]' );
+		$this->assertSame( '$0.02', Wiro_AI_Pricing::short_label( $output ) );
+		$this->assertSame( 'from $0.02', Wiro_AI_Pricing::short_label( $output, 1 ) );
+		$this->assertSame( '$0.02', Wiro_AI_Pricing::short_label( array( 'dynamicprice' => '[{"inputs":{},"price":0.02,"priceMethod":"per-output-megapixel"}]' ), 1 ) );
+	}
+
+	/**
+	 * Only the rows a task can be billed with count: those that ask for more
+	 * images than it sends do not, nor those for runs without one.
+	 */
+	public function test_short_label_uses_the_rows_of_the_task() {
+		$model = array( 'dynamicprice' => '[{"inputs":{"samples":"1"},"price":0.03,"priceMethod":"per-run"},{"inputs":{"samples":"2"},"price":0.06,"priceMethod":"per-run"},{"inputs":{"inputImage":"QUANTITY:1","samples":"1"},"price":0.05,"priceMethod":"per-run"},{"inputs":{"inputImage":"QUANTITY:1","samples":"2"},"price":0.1,"priceMethod":"per-run"},{"inputs":{"inputImage":"QUANTITY:2"},"price":0.01,"priceMethod":"per-run"}]' );
+		$this->assertSame( 'from $0.03', Wiro_AI_Pricing::short_label( $model ) );
+		$this->assertSame( 'from $0.05', Wiro_AI_Pricing::short_label( $model, 1 ) );
+		$only = array( 'dynamicprice' => '[{"inputs":{"inputImage":"QUANTITY:1"},"price":0.05,"priceMethod":"per-run"}]' );
+		$this->assertSame( '$0.05', Wiro_AI_Pricing::short_label( $only ) );
 	}
 }

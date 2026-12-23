@@ -181,37 +181,42 @@ class Wiro_AI_REST {
 				'callback'            => array( $this, 'get_quote' ),
 				'permission_callback' => array( $this, 'can_generate' ),
 				'args'                => array(
-					'task'   => array(
+					'task'          => array(
 						'type'     => 'string',
 						'required' => true,
 						'enum'     => $tasks,
 					),
-					'model'  => array(
+					'model'         => array(
 						'type'              => 'string',
 						'default'           => '',
 						'sanitize_callback' => 'sanitize_text_field',
 					),
-					'ratio'  => array(
+					'ratio'         => array(
 						'type'    => 'string',
 						'default' => '',
 						'enum'    => array_merge( array( '' ), Wiro_AI_Models::RATIOS ),
 					),
-					'voice'  => array(
+					'voice'         => array(
 						'type'              => 'string',
 						'default'           => '',
 						'sanitize_callback' => 'sanitize_text_field',
 					),
-					'scale'  => array(
+					'scale'         => array(
 						'type'    => 'string',
 						'default' => '',
 						'enum'    => array( '', '2', '4' ),
 					),
-					'chars'  => array(
+					'chars'         => array(
 						'type'    => 'integer',
 						'default' => 0,
 						'minimum' => 0,
 					),
-					'images' => array(
+					'images'        => array(
+						'type'    => 'integer',
+						'default' => 0,
+						'minimum' => 0,
+					),
+					'attachment_id' => array(
 						'type'    => 'integer',
 						'default' => 0,
 						'minimum' => 0,
@@ -399,8 +404,9 @@ class Wiro_AI_REST {
 			$slug,
 			$values,
 			array(
-				'chars'  => (int) $request->get_param( 'chars' ),
-				'images' => (int) $request->get_param( 'images' ),
+				'chars'         => (int) $request->get_param( 'chars' ),
+				'images'        => (int) $request->get_param( 'images' ),
+				'attachment_id' => (int) $request->get_param( 'attachment_id' ),
 			)
 		);
 		return is_wp_error( $quote ) ? $quote : rest_ensure_response( $quote );

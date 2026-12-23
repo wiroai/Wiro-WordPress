@@ -182,6 +182,17 @@ class Wiro_AI_Media {
 	}
 
 	/**
+	 * Pixels in an image attachment's file.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return int Width times height, or 0 when WordPress does not know them.
+	 */
+	public static function pixels( $attachment_id ) {
+		$meta = wp_get_attachment_metadata( (int) $attachment_id );
+		return isset( $meta['width'], $meta['height'] ) ? (int) $meta['width'] * (int) $meta['height'] : 0;
+	}
+
+	/**
 	 * An image attachment as a JPEG (or, when it may be transparent, PNG) data
 	 * URL of at most $max pixels a side, for LLMs that read images.
 	 *

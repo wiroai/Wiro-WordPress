@@ -4,7 +4,7 @@ Tags: ai, featured image, alt text, image generator, text to speech
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.5
+Stable tag: 1.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -85,7 +85,7 @@ Every task lists the models of its category in the Wiro AI catalog: text to imag
 
 = How is the price worked out? =
 
-From the model's own price list and the settings of your request, the way Wiro AI bills it: per image, per character of narration, per megapixel, or per token for LLMs. Some models also charge for each input image on every output file, and the price line counts it. Models billed by run time show an estimate. Wiro AI > Usage shows what each request actually cost.
+From the model's own price list and the settings of your request, the way Wiro AI bills it: per image, per character of narration, per megapixel, or per token for LLMs. Some models also charge for the image you send, and the price line counts it. A discount on the model comes off the price. Models billed by run time show an estimate. Wiro AI > Usage shows what each request actually cost.
 
 = Who can use Wiro AI on my site? =
 
@@ -132,13 +132,13 @@ This plugin connects to two Wiro AI services. It sends nothing until you add a W
 
 **Wiro AI API (api.wiro.ai)** runs the image, image editing, upscaling, background removal and text-to-speech models.
 
-* When: when a user starts one of those tasks, every few seconds while the task runs (to check its progress), when the plugin loads the model lists and model settings (cached for 12 hours), and when an administrator clicks "Check connection".
+* When: when a user starts one of those tasks, every few seconds while the task runs (to check its progress), when the plugin loads the model lists and model settings (kept for an hour), and when an administrator clicks "Check connection".
 * What is sent: the API key (plus a signature made with the API secret, for signature-based projects), the chosen model and its settings, and the input of the task: the prompt for new images and edits, the image file for edits, upscaling and background removal (uploaded to your Wiro AI account's file storage), and the post title and text for narration.
 * What comes back: the task's progress and the address of the result, which WordPress downloads from Wiro AI's file servers (such as cdn1.wiro.ai) into the Media Library.
 
 **Wiro AI LLM gateway (llm.wiro.ai)** answers the alt text and the title, excerpt and SEO suggestions.
 
-* When: when a user asks for alt text or suggestions, and when the plugin loads the list of LLMs (cached for 12 hours).
+* When: when a user asks for alt text or suggestions, and when the plugin loads the list of LLMs (kept for an hour).
 * What is sent: the API key, the chosen model and the input: a smaller copy of the image for alt text, or the post title and up to 6,000 characters of its text for suggestions.
 * What comes back: the answer text and its cost.
 
@@ -148,6 +148,16 @@ Wiro AI terms of service: https://wiro.ai/agreement/terms-of-service
 Wiro AI privacy policy: https://wiro.ai/agreement/privacy-policy
 
 == Changelog ==
+
+= 1.1.6 =
+* Prices shown before a request were wrong for some models and now match what Wiro AI bills. More than 30 models, Nano Banana Pro among them, said "billed by run time" although their price is fixed. Edits with FLUX.2 models showed too little, because the image you send was not counted.
+* Model menus take a model's discount off the price and name it, such as "$0.02 (60% off)". They showed more than you pay. A model with a 100% discount shows as free.
+* The cost after a request, the Usage page and the monthly limit count what Wiro AI charged. For models with a discount they counted more than that. Requests from before this version keep the cost they were saved with.
+* Prices belong to the account of the API key. After a change of the key, the menus and the price line no longer show a discount of the account before it.
+* A request that ends without a usable image or audio file shows on the Usage page what it cost. It showed no cost.
+* Model menus no longer list models that cannot do the task, such as video upscalers in the menu for images.
+* Models that ask for a negative prompt, such as the Sana models, can run.
+* Model lists and prices are read again after an hour instead of twelve, so a changed price shows sooner.
 
 = 1.1.5 =
 * Some models charge for each input image on every output file. The price line of an edit now counts it and says how much of the price it is.
@@ -185,6 +195,9 @@ Wiro AI privacy policy: https://wiro.ai/agreement/privacy-policy
 * First release: featured image panel, Wiro AI Image block, settings page with a connection check.
 
 == Upgrade Notice ==
+
+= 1.1.6 =
+Prices before a request were missing or too low for some models, Nano Banana Pro and FLUX.2 edits among them. They now match what Wiro AI bills. The Usage page and the monthly limit count the price with the discount.
 
 = 1.1.5 =
 On models that charge for each input image on every output file, edits show the full price before you run them.

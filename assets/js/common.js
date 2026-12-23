@@ -343,13 +343,13 @@
 	/**
 	 * One line with the price of a planned request, from POST /quote.
 	 *
-	 * @param {Object} props task, model, ratio, voice, scale, chars, images, count.
+	 * @param {Object} props task, model, ratio, voice, scale, chars, images, attachmentId, count.
 	 * @return {Object} Element.
 	 */
 	function PriceLine( props ) {
 		const [ quote, setQuote ] = useState( null );
 		const [ failed, setFailed ] = useState( false );
-		const { task, model, ratio, voice, scale, chars, images } = props;
+		const { task, model, ratio, voice, scale, chars, images, attachmentId } = props;
 
 		useEffect( () => {
 			if ( ! model ) {
@@ -368,6 +368,7 @@
 						scale: scale || '',
 						chars: chars || 0,
 						images: images || 0,
+						attachment_id: attachmentId || 0,
 					},
 				} )
 					.then( ( result ) => {
@@ -387,7 +388,7 @@
 				alive = false;
 				clearTimeout( timer );
 			};
-		}, [ task, model, ratio, voice, scale, chars, images ] );
+		}, [ task, model, ratio, voice, scale, chars, images, attachmentId ] );
 
 		if ( failed ) {
 			return el(
@@ -639,6 +640,7 @@
 				model,
 				scale: tool === 'upscale' ? scale : '',
 				images: tool === 'alt' ? 1 : 0,
+				attachmentId: props.attachmentId,
 			} ),
 			el(
 				'div',
